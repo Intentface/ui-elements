@@ -1,0 +1,338 @@
+# Architecture, and how to extend it
+
+The contributor guide for the widgets, the generative-UI catalog and the
+`--td-*` theme tokens. For the token model itself see
+[theme-tokens.md](./theme-tokens.md); for what a model is told when it
+composes a view see [composing-views.md](./composing-views.md).
+
+## The big picture
+
+```text
+shared/lib/view-theme.ts              ← the --td-* token table + all widget CSS
+  ├─ TD_TOKENS          → src/lib/theme-tokens.ts (themeToScopedTokens, darkPaletteTokens)
+  ├─ TD_TOKEN_NAMES     → the theme validator's known tokens
+  └─ getViewComponentCSS() → one shared <style>, in @layer td-base
+
+shared/lib/genui/catalog.ts           ← the closed component catalog (zod props)
+  ├─ show-ui-tool.ts    → the model-facing tool: description, schema, check
+  └─ show-ui-starter.ts → the components documented inline in the tool
+
+src/components/view/*.tsx             ← the themed widgets (Card, Tabs, Slider, …)
+src/components/genui/                 ← one renderer per catalog component, built on the widgets
+  └─ genui-view.tsx     → <GenUiView spec data />: reads a tree, draws it
+src/components/chat/*.tsx             ← the chat UI: thread, message, steps, composer
+src/components/app/*.tsx              ← the app's frame, records and widgets: shell, nav, tab strip, data grid, filter bar, agenda
+src/playground/                       ← the theme editor app (not part of the library)
+```
+
+Nothing is generated and nothing runs in an iframe: the widgets are ordinary
+React components and every visual value is a CSS custom property.
+
+Two layers, deliberately separate:
+
+- **The widgets** (`src/components/view`) are a themed component library you
+  can use directly in your app.
+- **The catalog** (`shared/lib/genui/catalog.ts`) is the subset a model may
+  place. It is closed on purpose: props are zod schemas with closed enums
+  (tones, gaps, sizes), never colours or class names, so anything a model
+  composes draws in your theme.
+
+## How a theme reaches the pixels
+
+`ThemeDefinition` (palette, typography, spacing, shape) → `themeToScopedTokens`
+→ a flat set of `--td-*` variables → set on a wrapper → every widget inside
+reads them. Three ways to set them:
+
+1. **`<ThemeScope theme={theme} mode="light|dark">`** puts the tokens inline
+   on a `<div>` and compiles the theme's component overrides into a scoped
+   `<style>`. Pass `inheritTheme` to `GenUiView` inside it.
+2. **Plain CSS**: the playground's *Export → CSS variables* writes a `:root`
+   (light) and a `[data-dark="true"]` (dark) block. Load it, put
+   `data-dark="true"` on `<html>` (or any ancestor) for dark, and pass
+   `inheritTheme`; no JavaScript theme at all.
+3. **Nothing**: without `inheritTheme`, `GenUiView` adds `.genui-scope`, which
+   carries `DEFAULT_THEME`'s tokens (light, and dark under a `.dark` ancestor).
+
+`data-dark="true"` on any ancestor (or `.dark` with `.genui-scope`) also turns
+on the widgets' dark lighting recipes (see Depth).
+
+### The widget stylesheet
+
+All `.td-*` widget CSS lives in `getViewComponentCSS()`. `GenUiView` injects
+it once per document (`ensureViewComponentStyles`); it is ~110 kB, so it is
+never rendered per instance. The stylesheet names the whole cascade-layer
+order itself (`theme, base, components, utilities, td-base, td-components,
+td-hooks`), so it beats Tailwind's preflight whichever loads first, and a
+theme's component overrides (`td-components`) beat it.
+
+For server rendering, inline `VIEW_COMPONENT_CSS` in the document head.
+
+## Recipe: add a `--td-*` token
+
+1. Add one row to `TD_TOKENS` in `shared/lib/view-theme.ts`:
+   - `derive(ctx)`: how it is computed from the resolved theme.
+   - `darkScoped: true` **only** if its value differs between light and dark
+     (colours, overlays). Typography, spacing and shape stay off.
+2. Use it: `var(--td-foo)` in `getViewComponentCSS()`, or in a component's
+   Tailwind classes (`text-(--td-foo)`).
+
+That row flows to the light emitter, the dark emitter and the validator. If
+it is a new theme *input* (a knob), add the field to `ThemeDefinition`
+(`src/types/theme.ts`), give the presets a value, and add a control to the
+playground's editor (`src/playground/editor/`).
+
+## Recipe: add a widget rule
+
+Add or edit the block in `getViewComponentCSS()`. Widget `.td-*` rules live
+**only** there.
+
+## Recipe: add a catalog component
+
+A widget is not automatically available to models.
+
+1. Add the entry to `genUiCatalog` in `shared/lib/genui/catalog.ts`: its
+   props (zod, closed enums), which props accept `{ "$data": … }` (`bind`),
+   and how it reads as Markdown.
+2. Add its renderer to `RENDERERS` in `src/components/genui/components.tsx`,
+   built on the widgets. The map is typed against the catalog, so a missing
+   renderer fails `tsc`.
+3. Give it an example in `GENUI_EXAMPLES` (`src/components/genui/examples.ts`).
+   Also typed against the catalog. The playground's component list and the
+   tests draw from it.
+4. If it fits, use it in `SAMPLE_VIEW` (`src/components/genui/sample-view.ts`),
+   the composition the playground's *Sample view* draws. A tree is capped at
+   40 elements and the sample is near the cap.
+5. If a model should reach for it often, add it to `SHOW_UI_STARTER` in
+   `shared/lib/genui/show-ui-starter.ts` so the tool description documents
+   it inline. Document it in `docs/composing-views.md`.
+6. Verify: `pnpm typecheck && pnpm test`.
+
+A component that binds data needs a stand-in in `genui/ghost.ts`, or it waits
+behind a plain block while its data loads.
+
+## The chat UI
+
+`src/components/chat` is the conversation around the views: `Thread` (the
+scrolling column and the docked composer), `Message` (a user bubble, the
+model's answer, its actions, sources and files), `Steps` and `Reasoning`
+(what the model did before it answered), `Composer` (the editor with `@` and
+`/` command lists, attachments, and the model's questions through
+`Composer.AskUser`), `Mention` and `Markdown`.
+
+- **Behaviour is `@intentface/ui`'s.** Scroll following, the editor, the
+  command lists, the question flow and every ARIA role live in the headless
+  primitives. These files add class names and icons, nothing else; their
+  parts and props follow the primitives' (see ui.intentface.com), as compound
+  components: `<Message role="user"><Message.Content>…`.
+- **The look is `.td-chat-*`**, in `getViewComponentCSS()` with the other
+  widgets, on the same tokens: no colour, corner or space of its own.
+- **Nothing is portaled to the body.** A theme set by `ThemeScope` lives on
+  a wrapper, and a popup outside it would lose its tokens. The composer's
+  panel sits in the composer's own box (`anchor={false}`), and the selection
+  bar is portaled into the thread.
+- **Icons in messages are keys.** A mention or a command names its icon by a
+  string, so it survives being saved; the host passes what each key draws
+  (`<Composer icons={…}>`, `<Message.Text icons={…}>`).
+- **A view in an answer is `GenUiView`** inside `Message.Content`, with
+  `streaming` true while the tool call's input arrives.
+
+The playground's *Chat UI* section (`src/playground/preview/chat.tsx`) shows
+them at work with scripted replies (`chat-script.ts`): there is no model
+behind it.
+
+## App UI
+
+The playground's *App UI* section is the interactive widgets (buttons,
+fields, selects, sliders, switches, dialogs). *Components* lists each one,
+from the specimens in `src/components/genui/control-specimens.tsx` (the
+groups in `APP_GROUPS`; the read-only specimens stay with the catalog under
+Generative UI). *Screens* (`src/playground/preview/app-ui.tsx`) composes
+them into whole windows of the kind a generative app is made of (`crm.tsx`,
+and a pipeline, settings and an upgrade flow in `screens.tsx`), so a theme
+can be judged on controls at work. The screens hold their state in
+React and do nothing outside themselves. The controls are **not** in the
+catalog: how a model's view names state and actions differs per app, so no
+interaction model is fixed here. An app that wants a model to place controls
+adds catalog entries for them together with its own state and actions.
+
+### The app's frame and records
+
+`src/components/app` is what a whole app stands in, each a look over a
+headless part, as the chat UI is:
+
+| Component | Headless part | What it is |
+| --- | --- | --- |
+| `Shell` | `@intentface/ui/shell` | A sidebar that collapses, floats out from the edge and drags wider, beside the page |
+| `Nav`, `NavTree` | `@intentface/ui/nav` | Rows and nesting groups; `guide` draws the indent, a rail or branches. `NavTree` draws a file list from data |
+| `TabStrip` | `@intentface/ui/tabs` | Open documents: tabs the app adds and closes. With `peek`, hovering a tab floats `TabStrip.Preview` |
+| `DataGrid` | TanStack Table | Rows that are sorted, picked and opened, columns that resize, any content in a cell |
+| `FilterBar` | none | A chip per condition, edited through `Menu`, `Combobox` and `Popover`. The filters are plain data; `applyFilters` narrows rows with them |
+| `Agenda` | none | A small calendar: a strip of the week's days over the picked day's events, each a row in its kind's colour. `detail` draws what opens beside a pressed event. Its days are a `ToggleGroup` |
+
+Three widgets they are built on live with the others in
+`src/components/view`, over Base UI: `Menu` (actions, tick and radio items,
+submenus), `Combobox` (a select with a search field, one value or several)
+and `Popover`.
+
+- **Floating surfaces keep their theme.** A menu has to leave the layout to
+  escape clipping, and a body portal would lose a `ThemeScope`'s tokens. So
+  `useThemeHost` (`view/theme-portal.ts`) gives each theme scope one host
+  element on the body that mirrors the scope's `data-*` attributes and inline
+  tokens, and every floating surface portals into it. With the tokens on the
+  document root there is no scope and no host. This is the rule for anything
+  new that floats; the chat's in-place panel predates it.
+- **The shell's layout is CSS.** The sidebar is out of flow and a gutter
+  holds its place; its width is `--shell-sidebar-width` and its drag range
+  is its `min-width` and `max-width`. The root fills its container, so give
+  it a height, or `position: fixed; inset: 0` for a window.
+- **`TabStrip` is not `Tabs`.** `Tabs` (a widget) is a fixed set of views
+  inside a page, an ARIA tablist. `TabStrip` is a toolbar of disclosures
+  whose collection changes and where no tab may be open.
+- **`DataGrid` is not `DataTable`.** The catalog's `DataTable` is read-only
+  and written by a model as data. `DataGrid` takes column definitions with
+  functions (`value`, `cell`), so it is an app's component and stays out of
+  the catalog. Keep its `columns` array stable (module scope or a memo).
+- **Rows in a nav are not links.** Compute `active` from your router and
+  pass the link through `render`.
+- **One event in full is a `Card`, not a component of its own.** `Card` has
+  the parts for it: `CardMedia` (a picture across its head), `CardHero` (a
+  tile for an icon or a day, astride the picture's edge), `CardHeader`,
+  `CardContent` and `CardFooter` (its buttons). The *Card* specimen composes
+  an event from them. Before adding a card-shaped component, add the missing
+  part to `Card`.
+- **One pick of several slides.** A `ToggleGroup` of `type="single"` has one
+  raised face that slides to the pick, as `Tabs` does; both use
+  `view/slide-indicator.ts`. The face is lit by the theme's depth, so
+  anything built on the group (the agenda's days, the playground's
+  selectors) gets both.
+- **`Agenda` is not `Calendar`.** The catalog's `Calendar` is a month or a
+  week of hours, read-only, written by a model as rows. `Agenda` is a widget
+  for a sidebar or a dashboard that the reader steps through and presses.
+  Both read dates with `shared/lib/genui/calendar.ts`, so a bare day
+  (`2026-03-14`) is that day wherever the reader is.
+
+Their specimens are `src/components/app/specimens.tsx`; the *CRM workspace*
+screen (`src/playground/preview/crm.tsx`) composes the frame and the records.
+
+## Stamps: what a theme's overrides can target
+
+`data-td-component` (+ `data-td-variant`) is stamped on individual widgets;
+the vocabulary is `shared/lib/component-vocabulary.ts`. A theme's
+`components` map is keyed `component[-variant][-state]`
+(`button-default-hover`) and compiled into `@layer td-components`. Extend a
+vocabulary row and its stamp together, or the override styles nothing.
+
+## How a control is sized and shaped
+
+Every control reads the same few rules, declared at the top of
+`getViewComponentCSS()`, so they change in one place:
+
+- **Height** is `--td-control-h`, set by the theme's density. Spacing is a
+  multiple of `--td-space` (`space(n)`), set by the theme's Space (or its
+  density when Space is left out), in every widget, not only controls.
+- **Radius** is `R_CONTROL`: the theme's corner, never more than half the
+  control's height, so a round theme makes pills of buttons without making a
+  lozenge of a textarea.
+- **A rounded thing inside a rounded thing** takes `inner(gap)`: the outer
+  radius less the gap between them, so the two curves share a centre. The
+  same radius on both always looks wrong: the inner corner bulges.
+- **Focus** is `FOCUS` (a ring that stands off the control) or, for fields,
+  `FIELD_FOCUS` (a ring that hugs the border). Every control has one.
+- **Hover and press** mix a face with the ink behind it; they never fade it
+  with `opacity`, which lets the surface through and reads as disabled.
+- **Washes and lines** (`WASH`, `LINE`) are mixed from the theme's ink over
+  whatever is behind them, so a tile stands clear on the page, on a card and
+  in a dark section alike. Don't swap one for a surface token.
+- **A label is centred on its ink, not its line box.** A line box keeps
+  room for descenders a label rarely has, so by the font's metrics the words
+  sit high or low in a control. `.td-ink` trims a label's box to the
+  capitals' top and the baseline (`text-box: trim-both cap alphabetic`), and
+  the control centres that. The trim applies to a block, not to a flex box,
+  so the words need a box of their own: `inked(children)` (`view/ink.tsx`)
+  wraps them in `Button`, `Toggle` and `Badge`; elsewhere give the label
+  span the class. A label that ends in an ellipsis uses `INK_CLIP`, which
+  clips sideways only. Where the trim is not supported the line box is
+  centred, as before; never let a control's height depend on the trim.
+
+## Depth
+
+One number, `--td-depth`, from 0 (flat) to 1 (fully lit); a theme sets it as
+`shape.depth`.
+
+- **It lights what is raised and draws edges.** `LIGHT` and `EDGES` are the
+  two ramps: the lighting grows over the whole range, the edges are fully in
+  by half-way (an edge that is nearly there reads as a rendering fault). Every
+  term of every depth shadow is multiplied by one of them, so at 0 they are
+  all transparent.
+- **Edges are rings drawn with `box-shadow`**, not borders: they take no
+  layout space and stack with the lighting in one declaration.
+- **Three roles.** Raised (something to press: a highlight on its top edge, a
+  face a touch lighter at the top, a small drop). Panel (sits on the page: an
+  edge and a lit top, never a drop). Sunk (a track or a tray: shaded under
+  its top edge).
+- **Dark has its own lighting.** A shadow does not show on a dark ground, so
+  each role has a dark recipe of faint light rings, applied under
+  `[data-dark="true"]`. Use the `lit()` helper so a new rule gets both.
+
+## Motion
+
+Motion lives in `getViewComponentCSS()` and `src/index.css`, on the motion
+tokens (`--duration-*`, `--ease-*`, `--blur-*`), each written with its value
+as a fallback.
+
+- **A view opening draws still.** Motion answers something: a tab picked, a
+  section opened. Entrance animations are gated on that (`data-switched`,
+  `data-touched`), not on mount.
+- **A model's answer streams in without jumping.** While `streaming` is
+  true, the layout stands before its content: each node sits in a slot
+  (`.genui-slot`), and every child a container names holds a skeleton from
+  the moment it is named. A skeleton is as close to the size of what is
+  coming as is known: the height that slot had last time (by `memoryKey` and
+  element id); else, once the element's kind is written, that kind's shape,
+  with as many rows or lines as its props so far hold (`predictedCount`), or
+  at the height the last one of its kind landed at (every metric in a view
+  is one size). Skeleton lines are sized from the theme's type and spacing,
+  so n lines wait as tall as n lines will be. A container draws as soon as
+  it is named, so a grid's columns stand before its tiles; any other element
+  stays a skeleton until the next one starts, so it lands whole rather than
+  reflowing per character. Landing is a cross-fade: the node fades in while
+  a copy of its skeleton fades out over it, and the slot eases to the new
+  height (280ms, `cubic-bezier(0.2, 0, 0, 1)`), as it does on every change
+  of what it holds. A node redraws only when its signature (its props and
+  subtree) changes, so a stream rewriting the spec each frame redraws only
+  what is being written. Skeletons breathe as a whole (opacity, 2.4s) and
+  together, timed from the document's clock, not their own mount. When a
+  stream ends unfinished, skeletons go and nothing replaces them.
+- **A node that waited arrives without moving.** While data loads, a bound
+  node is drawn as itself with stand-in data and masked (`.td-ghost`), so its
+  placeholder is exactly its size. When the data lands it comes into focus in
+  place (`.genui-arrive`).
+- **Height without measuring.** A collapsible body stays mounted and its grid
+  row tweens `0fr ↔ 1fr`.
+- **Reduced motion keeps fades** and drops anything that travels or blurs.
+
+## Host hooks
+
+The library has no app dependencies; where it needs the host, it asks:
+
+| Need | Hook |
+| --- | --- |
+| Show an uploaded picture (`upload:<id>`) | `<UploadResolverProvider resolve={(id) => url}>` (`genui/image.tsx`) |
+| Report a node that failed to draw | `<GenUiView onNodeError={…}>` (defaults to `console.error`) |
+| Tell the reader a copy failed | `setNotifier({ error })` (`src/lib/notify.ts`) |
+| Remember list sizes between opens | `<GenUiView memoryKey={id}>` (localStorage) |
+| Icons | `src/components/icons/index.ts` (re-exports Phosphor; swap the set here) |
+
+## Invariants
+
+- All component colours go through `--td-*`, so widgets work in light **and**
+  dark, under any theme.
+- Widget `.td-*` rules live only in `getViewComponentCSS()`.
+- A view never carries colours, class names or code; anything it can draw is
+  a catalog entry.
+- The playground never re-renders the preview on a theme change: it rewrites
+  one stylesheet (`src/playground/theme-styles.tsx`). Keep preview components
+  free of theme subscriptions.
+- The playground dogfoods the library: its controls are the widgets, and its
+  chrome tokens (`--pg-*`) alias `--td-*` on a themed root, so the editor
+  wears the theme being edited.

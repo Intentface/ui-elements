@@ -1,0 +1,247 @@
+{
+  "v": 1,
+  "description": "A renewal decision: the proposal, our counter-offer and what backs it",
+  "root": "page",
+  "elements": {
+    "page": {
+      "type": "Stack",
+      "props": {},
+      "children": ["header", "split"]
+    },
+    "header": {
+      "type": "PageHeader",
+      "props": {
+        "title": "Northwind Hosting",
+        "subtitle": "Cloud hosting, owner Sam Rivera",
+        "kind": "company",
+        "status": "Waiting sign-off",
+        "statusTone": "accent"
+      }
+    },
+    "split": { "type": "Split", "props": {}, "children": ["main", "rail"] },
+    "main": {
+      "type": "Stack",
+      "props": {},
+      "children": ["summary", "tiles", "terms"]
+    },
+    "summary": {
+      "type": "Stack",
+      "props": { "gap": "sm" },
+      "children": ["headline", "lead"]
+    },
+    "headline": {
+      "type": "Heading",
+      "props": { "text": "Counter at the 4% contract cap", "level": 3 }
+    },
+    "lead": {
+      "type": "Text",
+      "props": {
+        "text": "Northwind asks for a 9% rise from 1 Feb 2027. Clause 11.2 caps yearly rises at 4%, its unit prices are 11% above market, and it owes €38,400 in credits for two missed SLAs.",
+        "muted": true
+      }
+    },
+    "tiles": {
+      "type": "Grid",
+      "props": { "columns": 3 },
+      "children": ["ask", "counter", "saving"]
+    },
+    "ask": {
+      "type": "Metric",
+      "props": {
+        "label": "Their proposal",
+        "value": 1842100,
+        "prefix": "€",
+        "note": "+9% a year",
+        "tone": "danger"
+      }
+    },
+    "counter": {
+      "type": "Metric",
+      "props": {
+        "label": "Counter-offer",
+        "value": 1757600,
+        "prefix": "€",
+        "note": "+4% a year",
+        "tone": "success"
+      }
+    },
+    "saving": {
+      "type": "Metric",
+      "props": {
+        "label": "Saving",
+        "value": 253500,
+        "prefix": "€",
+        "note": "over 3 years, plus €38,400 credits"
+      }
+    },
+    "terms": {
+      "type": "Card",
+      "props": {
+        "title": "Terms",
+        "description": "Current contract, their proposal and our counter-offer."
+      },
+      "children": ["termsTable"]
+    },
+    "termsTable": {
+      "type": "DataTable",
+      "props": {
+        "columns": ["Term", "Current", "Proposal", "Counter-offer", "Source"],
+        "groupBy": "Group",
+        "filterBy": "State",
+        "sort": false,
+        "cells": {
+          "Proposal": { "toneBy": "proposalTone" },
+          "Counter-offer": { "toneBy": "counterTone" },
+          "Source": { "as": "link", "urlBy": "sourceUrl" }
+        },
+        "rows": [
+          {
+            "Group": "Commercial terms",
+            "State": "Changed",
+            "Term": "Annual price",
+            "Current": "€1,690,000",
+            "Proposal": "€1,842,100",
+            "proposalTone": "danger",
+            "Counter-offer": "€1,757,600",
+            "counterTone": "success",
+            "Source": "MSA §11.2",
+            "sourceUrl": "https://example.com/contracts/msa#11-2"
+          },
+          {
+            "Group": "Commercial terms",
+            "State": "Changed",
+            "Term": "Yearly rise",
+            "Current": "Capped at 4%",
+            "Proposal": "+9%",
+            "proposalTone": "danger",
+            "Counter-offer": "+4%, the cap",
+            "counterTone": "success",
+            "Source": "MSA §11.2",
+            "sourceUrl": "https://example.com/contracts/msa#11-2"
+          },
+          {
+            "Group": "Commercial terms",
+            "State": "Changed",
+            "Term": "Committed volume",
+            "Current": "12,000 hours a month",
+            "Proposal": "12,000, unchanged",
+            "Counter-offer": "9,800, matches usage",
+            "counterTone": "success",
+            "Source": "Invoices",
+            "sourceUrl": "https://example.com/finance/invoices"
+          },
+          {
+            "Group": "Commercial terms",
+            "State": "Changed",
+            "Term": "Payment terms",
+            "Current": "30 days",
+            "Proposal": "14 days",
+            "proposalTone": "danger",
+            "Counter-offer": "45 days",
+            "counterTone": "success",
+            "Source": "MSA §9.5",
+            "sourceUrl": "https://example.com/contracts/msa#9-5"
+          },
+          {
+            "Group": "Legal and service terms",
+            "State": "Unchanged",
+            "Term": "Term",
+            "Current": "Feb 2024 to Jan 2027",
+            "Proposal": "3 years from 1 Feb 2027",
+            "Counter-offer": "3 years from 1 Feb 2027",
+            "Source": "Price list p. 4",
+            "sourceUrl": "https://example.com/contracts/price-list"
+          },
+          {
+            "Group": "Legal and service terms",
+            "State": "Unchanged",
+            "Term": "Uptime target",
+            "Current": "99.95%",
+            "Proposal": "99.95%",
+            "Counter-offer": "99.95%",
+            "Source": "SLA §2",
+            "sourceUrl": "https://example.com/contracts/sla#2"
+          }
+        ]
+      }
+    },
+    "rail": {
+      "type": "Stack",
+      "props": {},
+      "children": ["deadline", "market", "sla", "usage"]
+    },
+    "deadline": {
+      "type": "Card",
+      "props": { "tone": "accent" },
+      "children": ["deadlineDate"]
+    },
+    "deadlineDate": {
+      "type": "Metric",
+      "props": {
+        "value": "Decide by 3 Dec",
+        "note": "28 days left. €1.84M a year is above the €1M approval limit, so it needs the budget owner."
+      }
+    },
+    "market": {
+      "type": "Card",
+      "props": {},
+      "children": ["marketGap", "marketDots"]
+    },
+    "marketGap": {
+      "type": "Metric",
+      "props": {
+        "value": "11% above market",
+        "note": "Unit prices against 14 similar hosting contracts.",
+        "tone": "danger"
+      }
+    },
+    "marketDots": {
+      "type": "Spark",
+      "props": {
+        "kind": "dots",
+        "values": [82, 85, 88, 89, 91, 93, 94, 95, 97, 98, 100, 102, 104, 106, 118],
+        "highlight": [14],
+        "tone": "danger",
+        "label": "Unit prices of 15 contracts on one scale; this one is the highest"
+      }
+    },
+    "sla": {
+      "type": "Card",
+      "props": {},
+      "children": ["slaCount", "slaBars"]
+    },
+    "slaCount": {
+      "type": "Metric",
+      "props": {
+        "value": "2 missed SLAs",
+        "note": "March 99.71% and August 99.82%, against a 99.95% target."
+      }
+    },
+    "slaBars": {
+      "type": "Spark",
+      "props": {
+        "kind": "bars",
+        "values": [10, 10, 4, 10, 10, 10, 10, 5, 10, 10, 10, 10],
+        "highlight": [2, 7],
+        "tone": "danger",
+        "label": "Monthly uptime for a year; March and August missed the target"
+      }
+    },
+    "usage": {
+      "type": "Card",
+      "props": {},
+      "children": ["usageGap", "usageBar"]
+    },
+    "usageGap": {
+      "type": "Metric",
+      "props": {
+        "value": "18% unused",
+        "note": "Usage runs below the committed volume, so there is room to lower it."
+      }
+    },
+    "usageBar": {
+      "type": "Progress",
+      "props": { "value": 82 }
+    }
+  }
+}

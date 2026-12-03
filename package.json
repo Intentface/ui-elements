@@ -1,0 +1,45 @@
+{
+  "name": "intentface-ui-elements",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Themeable generative-UI components on @intentface/ui: a closed catalog an AI composes, a token-driven theme system, and a live theme playground.",
+  "type": "module",
+  "packageManager": "pnpm@10.33.2",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.4.1",
+    "@intentface/ui": "0.11.0",
+    "@phosphor-icons/react": "2.1.10",
+    "@tanstack/react-table": "9.3.1",
+    "clsx": "2.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "recharts": "3.8.1",
+    "remark-gfm": "4.0.1",
+    "tailwind-merge": "3.5.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.2.4",
+    "@types/node": "24.10.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.0.1",
+    "jsdom": "29.0.2",
+    "tailwindcss": "4.2.4",
+    "typescript": "6.0.3",
+    "vite": "8.3.5",
+    "vitest": "4.1.12"
+  }
+}

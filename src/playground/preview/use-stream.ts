@@ -1,0 +1,56 @@
+import * as React from 'react'
+import { parsePartialJson } from '../lib/partial-json'
+
+/**
+ * How fast the replay writes, in characters a second: a fast model, about
+ * 400 tokens a second, so a whole dashboard lands in a few seconds and every
+ * stage of it is still visible.
+ */
+const CHARS_PER_SECOND = 1600
+/** The replay never runs longer than this, however big the view. */
+const MAX_MS = 6000
+
+/**
+ * Plays a spec the way a model's tool call arrives: its JSON text written a
+ * few characters at a time, read as far as it goes on every frame, so text
+ * grows mid-word, lists gain rows and containers name children before they
+ * exist. While it plays, `streaming` is true, which is what makes `GenUiView`
+ * hold the layout in skeletons and reveal each node as it lands.
+ */
+export function useStreamedSpec(spec: unknown) {
+  const text = React.useMemo(() => JSON.stringify(spec), [spec])
+  const [frame, setFrame] = React.useState<{ run: number; value: unknown } | null>(null)
+  // The last run's number outlives the run, so the view that played keeps
+  // its mount when the stream ends instead of redrawing from scratch.
+  const [lastRun, setLastRun] = React.useState(0)
+  const raf = React.useRef<number | undefined>(undefined)
+  React.useEffect(() => () => cancelAnimationFrame(raf.current ?? 0), [])
+
+  const play = () => {
+    cancelAnimationFrame(raf.current ?? 0)
+    const run = lastRun + 1
+    setLastRun(run)
+    const rate = Math.max(CHARS_PER_SECOND, text.length / (MAX_MS / 1000))
+    const start = performance.now()
+    setFrame({ run, value: undefined })
+    const tick = (now: number) => {
+      const written = Math.floor(((now - start) / 1000) * rate)
+      if (written >= text.length) {
+        setFrame(null)
+        return
+      }
+      setFrame({ run, value: parsePartialJson(text.slice(0, written)) })
+      raf.current = requestAnimationFrame(tick)
+    }
+    raf.current = requestAnimationFrame(tick)
+  }
+
+  if (!frame) return { spec, streaming: false, play, key: `run-${lastRun}` }
+  return {
+    spec: frame.value,
+    streaming: true,
+    play,
+    // A new mount per run, so each replay starts from nothing.
+    key: `run-${frame.run}`,
+  }
+}

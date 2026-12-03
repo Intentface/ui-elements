@@ -1,0 +1,248 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────
+   Cascade order: Tailwind < widget base CSS < a theme's component overrides
+   < its hooks. Named right after Tailwind's own layers so `td-base` wins over
+   utilities and preflight. The widget stylesheet (view-component-styles.tsx)
+   restates the same order, so either may load first.
+   ────────────────────────────────────── */
+@layer theme, base, components, utilities, td-base, td-components, td-hooks;
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ──────────────────────────────────────
+   Motion tokens. The widgets read these with their values as fallbacks, so
+   they move the same way without this file; here they can be tuned.
+   ────────────────────────────────────── */
+:root {
+  --duration-stagger: 40ms;
+  --duration-micro: 80ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 400ms;
+  --duration-very-slow: 500ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: ease-in-out;
+  --ease-out: ease-out;
+  --ease-linear: linear;
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --blur-small: 2px;
+  --blur-medium: 3px;
+  --blur-large: 8px;
+}
+
+/* ──────────────────────────────────────
+   Generative UI arriving. While a model writes a view, every node sits in a
+   slot (.genui-slot, genui-view.tsx) that first holds a skeleton. What lands
+   fades in over the skeleton as it fades out; the slot eases its height in JS. Opacity
+   only: a blur or a rise on every node of a page is what makes a stream
+   stutter. A node that waited behind a data skeleton (.genui-arrive) does the
+   same. Rows of a table or a list that land while live fade one by one.
+   ────────────────────────────────────── */
+@keyframes t-genui-fade {
+  from {
+    opacity: 0;
+  }
+}
+.genui-slot {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+/* The skeleton a node replaced, left over it for as long as the node takes
+   to fade in: the two cross, so the slot is never empty between them. */
+@keyframes t-genui-leave {
+  to {
+    opacity: 0;
+  }
+}
+.genui-slot > .genui-leave {
+  position: absolute;
+  inset: 0 0 auto 0;
+  pointer-events: none;
+  animation: t-genui-leave var(--duration-fast) ease both !important;
+}
+.genui-slot[data-ready] > *,
+.genui-arrive {
+  animation: t-genui-fade var(--duration-fast) ease both;
+}
+.genui-arrive {
+  display: grid;
+  min-width: 0;
+}
+.genui-root[data-live] .td-data-table tbody tr,
+.genui-root[data-live] li {
+  animation: t-genui-fade var(--duration-fast) var(--ease-smooth-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .genui-slot[data-ready] > *,
+  .genui-arrive,
+  .genui-root[data-live] .td-data-table tbody tr,
+  .genui-root[data-live] li {
+    animation: none;
+  }
+}
+
+/* ──────────────────────────────────────
+   Playground chrome. The playground wears the theme it edits: every --pg-*
+   token is an alias of a --td-* token, declared on the app root, which
+   carries the theme's light or dark palette (data-pg-scope). Change a
+   colour, the corner or the font and the editor changes with the preview.
+   ────────────────────────────────────── */
+:root {
+  --pg-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+}
+[data-pg-app] {
+  --pg-font: var(--td-body-font);
+  --pg-canvas: color-mix(in srgb, var(--td-text) 4%, var(--td-bg));
+  --pg-panel: var(--td-bg);
+  --pg-field: color-mix(in srgb, var(--td-text) 5%, transparent);
+  --pg-field-hover: color-mix(in srgb, var(--td-text) 9%, transparent);
+  --pg-hover: color-mix(in srgb, var(--td-text) 5%, transparent);
+  --pg-active: color-mix(in srgb, var(--td-text) 9%, transparent);
+  --pg-line: color-mix(in srgb, var(--td-text-muted) 24%, transparent);
+  --pg-line-strong: color-mix(in srgb, var(--td-text-muted) 42%, transparent);
+  --pg-ink: var(--td-text);
+  --pg-ink-2: var(--td-text-secondary);
+  --pg-ink-3: var(--td-text-muted);
+  --pg-accent: var(--td-accent);
+  --pg-accent-ink: var(--td-bg);
+  --pg-danger: var(--td-danger);
+  --pg-success: var(--td-success);
+  --pg-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px -4px rgb(0 0 0 / 0.08);
+  --pg-pop-shadow: 0 0 0 1px var(--pg-line), 0 8px 28px -6px rgb(0 0 0 / 0.2);
+  background: var(--pg-canvas);
+  color: var(--pg-ink);
+  font-family: var(--pg-font);
+}
+[data-pg-app][data-dark="true"] {
+  --pg-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --pg-pop-shadow: 0 0 0 1px var(--pg-line), 0 8px 28px -6px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --color-pg-canvas: var(--pg-canvas);
+  --color-pg-panel: var(--pg-panel);
+  --color-pg-field: var(--pg-field);
+  --color-pg-field-hover: var(--pg-field-hover);
+  --color-pg-hover: var(--pg-hover);
+  --color-pg-active: var(--pg-active);
+  --color-pg-line: var(--pg-line);
+  --color-pg-line-strong: var(--pg-line-strong);
+  --color-pg-ink: var(--pg-ink);
+  --color-pg-ink-2: var(--pg-ink-2);
+  --color-pg-ink-3: var(--pg-ink-3);
+  --color-pg-accent: var(--pg-accent);
+  --color-pg-accent-ink: var(--pg-accent-ink);
+  --color-pg-danger: var(--pg-danger);
+  --color-pg-success: var(--pg-success);
+  --font-pg: var(--pg-font);
+  --font-pg-mono: var(--pg-mono);
+  --shadow-pg: var(--pg-shadow);
+  --shadow-pg-pop: var(--pg-pop-shadow);
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+/* The ground a preview stands on: the theme's own page colour and type. */
+[data-pg-scope] {
+  background: var(--td-bg);
+  color: var(--td-text);
+  font-family: var(--td-body-font);
+  font-size: var(--td-body);
+  font-weight: var(--td-body-weight);
+  color-scheme: light;
+}
+[data-pg-scope="dark"] {
+  color-scheme: dark;
+}
+
+/* Thin, quiet scrollbars in the chrome. */
+.pg-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--pg-line-strong) transparent;
+}
+
+/* A preview's frame: the page a view sits on, so drawn like a card (the
+   theme's corner, card border and shadow) but not one, or the view's own
+   cards would count as nested in it. */
+.pg-frame {
+  overflow: hidden;
+  border: var(--td-card-border-width, 1px) solid color-mix(in srgb, var(--td-text-muted) 25%, transparent);
+  border-radius: var(--td-corner);
+  box-shadow: var(--td-shadow, none);
+}
+
+/* The gallery: borderless blocks of the theme's page on a ground a step
+   off it, so each component stands in a block of its own with no line drawn. */
+.pg-gallery {
+  background: color-mix(in srgb, var(--td-text) 7%, var(--td-bg));
+}
+.pg-tile {
+  overflow: hidden;
+  border-radius: calc(var(--td-corner) + 0.5rem);
+}
+
+/* The component index, behind its button: it opens sideways, pushing the
+   gallery over, and its rows fade in a moment after the room is there. */
+.pg-index {
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(-0.5rem);
+  transition:
+    width var(--duration-fast) var(--ease-smooth-out),
+    opacity var(--duration-quick) var(--ease-out),
+    transform var(--duration-fast) var(--ease-smooth-out);
+}
+.pg-index-open {
+  width: 10rem;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0ms, var(--duration-micro), 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-index {
+    transform: none;
+    transition: opacity var(--duration-quick) var(--ease-out);
+  }
+}
+
+/* Editor sections are cards that fold with the Collapsible widget, whose
+   body clips while it animates. Once open it unclips, so a menu inside (the
+   font picker) can overhang the card. */
+.pg-section.td-card {
+  overflow: visible;
+}
+.pg-section[data-state="open"] > .td-collapsible-panel > .td-collapsible-inner {
+  animation: pg-unclip 0s linear var(--duration-fast) forwards;
+}
+@keyframes pg-unclip {
+  to {
+    overflow: visible;
+  }
+}
+
+@keyframes pg-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px) scale(0.98);
+  }
+}
+.pg-pop-in {
+  animation: pg-pop-in var(--duration-quick) var(--ease-smooth-out);
+}
