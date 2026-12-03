@@ -48,7 +48,15 @@ export type ComponentScope = 'genui' | 'app'
 
 /** Every widget outside the catalog: the controls, then the app's frame and records. */
 const SPECIMENS = [...CONTROL_SPECIMENS, ...APP_SPECIMENS]
-const ALL_APP_GROUPS: readonly string[] = [...APP_GROUPS, ...Object.values(AppSpecimenGroup)]
+/**
+ * What the App UI lists: the controls, then the app's frame and records. The
+ * standalone widgets (a day's agenda, one event as a card) are shown with
+ * the views instead: they are what a view or a dashboard is made of.
+ */
+const ALL_APP_GROUPS: readonly string[] = [
+  ...APP_GROUPS,
+  ...Object.values(AppSpecimenGroup).filter((group) => group !== AppSpecimenGroup.Widgets),
+]
 const isAppGroup = (group: string) => ALL_APP_GROUPS.includes(group)
 /** A catalog component and a widget may share a name (Avatar): the group tells them apart. */
 const entryId = (entry: Entry) => `${entry.group}:${entry.name}`
@@ -77,6 +85,7 @@ const GROUPS: string[] = [
   SpecimenGroup.Foundations,
   ...Object.values(ExampleGroup),
   SpecimenGroup.Widgets,
+  AppSpecimenGroup.Widgets,
   ...ALL_APP_GROUPS,
 ]
 export const CATALOG_COUNT = GENUI_EXAMPLE_ORDER.length

@@ -211,7 +211,9 @@ and `Popover`.
   Both read dates with `shared/lib/genui/calendar.ts`, so a bare day
   (`2026-03-14`) is that day wherever the reader is.
 
-Their specimens are `src/components/app/specimens.tsx`; the *CRM workspace*
+Their specimens are `src/components/app/specimens.tsx` (the playground lists
+`Agenda` and the event `Card` under Generative UI, beside `Calendar` and
+`CalendarEvent`; neither is in the catalog); the *CRM workspace*
 screen (`src/playground/preview/crm.tsx`) composes the frame and the records.
 
 ## Stamps: what a theme's overrides can target

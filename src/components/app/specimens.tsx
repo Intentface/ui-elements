@@ -73,7 +73,7 @@ export const AppSpecimenGroup = {
   Menus: 'Menus',
   Structure: 'App structure',
   Records: 'Records',
-  Widgets: 'App widgets',
+  Widgets: 'Dashboard widgets',
 } as const
 export type AppSpecimenGroup = (typeof AppSpecimenGroup)[keyof typeof AppSpecimenGroup]
 
