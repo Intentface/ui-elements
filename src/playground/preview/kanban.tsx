@@ -142,11 +142,11 @@ function CardFace({ task, done }: { task: Task; done: boolean }) {
         </span>
       </div>
       <div className="flex items-center gap-1.5">
-        <Badge variant={PRIORITY_BADGE[task.priority]} className="h-[1.125rem]! px-1.5! py-0! text-[0.6875rem]!">
+        <Badge variant={PRIORITY_BADGE[task.priority]} className="h-[1.0625rem]! min-h-0! px-[0.375rem]! py-0! text-[0.6875rem]! leading-none!">
           {task.priority}
         </Badge>
-        <span className={`flex items-center gap-1 ${muted}`}>
-          <Folder size={12} />
+        <span className={`flex h-[1.0625rem] items-center gap-[0.25rem] text-[0.6875rem] leading-none ${muted}`}>
+          <Folder size={11} />
           {task.project}
         </span>
       </div>
@@ -720,10 +720,12 @@ export function KanbanBoard() {
             className="pg-card-ghost pointer-events-none fixed top-0 left-0 z-[200]"
             style={{
               width: drag.width,
+              // Outside the app's box it would lose the spacing unit the card was laid out with.
+              ['--spacing' as string]: 'var(--td-space, 0.25rem)',
               translate: `${pointer.current.x - pointer.current.dx}px ${pointer.current.y - pointer.current.dy}px`,
             }}
           >
-            <div className={cn(CARD, 'pg-card-lift')}>
+            <div className={cn(CARD, 'pg-card-lift')} style={{ height: drag.height }}>
               <CardFace task={dragging} done={false} />
             </div>
           </div>,

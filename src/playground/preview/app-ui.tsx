@@ -43,8 +43,9 @@ export function AppUi({ mode, width }: { mode: PreviewMode; width: number | null
             onChange={setId}
           />
         </div>
-        <div className="pg-frame">
-          <Surfaces mode={mode} surfaceClassName={narrow ? '@container p-2' : '@container p-6'}>
+        {/* Each app draws its own frame; side by side, each mode keeps a ground to stand on. */}
+        <div className={mode === 'split' ? 'pg-frame' : undefined}>
+          <Surfaces mode={mode} surfaceClassName={mode === 'split' ? '@container p-3' : '@container bg-transparent!'}>
             {() => (
               <div key={`${screen.value}:${narrow}`} style={THEME_SPACING}>
                 {screen.render(narrow)}
