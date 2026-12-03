@@ -222,6 +222,33 @@ body {
   }
 }
 
+/* The theme editor folds into the window's right edge. Its panel keeps its
+   width while the wrapper closes over it, so nothing inside reflows. */
+.pg-editor {
+  overflow: hidden;
+  transition:
+    width var(--duration-fast) var(--ease-smooth-out),
+    height var(--duration-fast) var(--ease-smooth-out);
+}
+.pg-editor[data-resizing] {
+  transition: none;
+}
+.pg-editor[data-closed] {
+  width: 0;
+  height: 0;
+  border-width: 0;
+}
+@media (min-width: 64rem) {
+  .pg-editor[data-closed] {
+    height: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-editor {
+    transition: none;
+  }
+}
+
 /* Editor sections are cards that fold with the Collapsible widget, whose
    body clips while it animates. Once open it unclips, so a menu inside (the
    font picker) can overhang the card. */

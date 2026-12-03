@@ -6,6 +6,7 @@ import {
   DeviceTablet,
   Monitor,
   Moon,
+  SidebarSimple,
   Sun,
 } from '@phosphor-icons/react'
 import { UploadResolverProvider } from '@/components/genui/image'
@@ -24,7 +25,7 @@ import { type PreviewMode, ScrollRootContext } from './preview/surface'
 import { SCOPE_ATTR } from './theme-styles'
 import { playground } from './state/theme-store'
 import { ThemeStyles } from './theme-styles'
-import { Segmented } from './ui/controls'
+import { Button, Segmented } from './ui/controls'
 import { IntentfaceUIMark } from './ui/intentface-ui-mark'
 
 /**
@@ -100,6 +101,7 @@ function Divider({ target }: { target: React.RefObject<HTMLElement | null> }) {
     const startX = e.clientX
     const startWidth = el.getBoundingClientRect().width
     let width = startWidth
+    el.dataset.resizing = ''
     const move = (ev: PointerEvent) => {
       width = Math.min(EDITOR_MAX, Math.max(EDITOR_MIN, startWidth - (ev.clientX - startX)))
       el.style.setProperty('--editor-w', `${width}px`)
@@ -108,6 +110,7 @@ function Divider({ target }: { target: React.RefObject<HTMLElement | null> }) {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       document.body.style.cursor = ''
+      delete el.dataset.resizing
       try {
         window.localStorage.setItem(EDITOR_KEY, `${Math.round(width)}px`)
       } catch {
@@ -208,6 +211,21 @@ export function App() {
     'phone',
   ])
   const [logoRun, setLogoRun] = React.useState(0)
+  const [editor, setEditor] = usePersistentState<'open' | 'closed'>('pg.editor', 'open', ['open', 'closed'])
+  const editorOpen = editor === 'open'
+  // Sits at the right end of the row under the header: the edge the panel folds into.
+  const editorToggle = (
+    <Button
+      size="icon"
+      className="ml-auto"
+      aria-label={editorOpen ? 'Hide the theme editor' : 'Show the theme editor'}
+      title={editorOpen ? 'Hide the theme editor' : 'Show the theme editor'}
+      aria-expanded={editorOpen}
+      onClick={() => setEditor(editorOpen ? 'closed' : 'open')}
+    >
+      <SidebarSimple size={15} weight={editorOpen ? 'fill' : 'regular'} className="-scale-x-100" />
+    </Button>
+  )
   const scrollRef = React.useRef<HTMLDivElement>(null)
   const editorRef = React.useRef<HTMLDivElement>(null)
   useShortcuts()
@@ -289,6 +307,7 @@ export function App() {
               @intentface/ui
               <ArrowSquareOut size={12} />
             </a>
+            {chat && editorToggle}
           </header>
           {genUi && (
             <nav
@@ -303,6 +322,7 @@ export function App() {
                   <TabsTrigger value={Tab.Ai}>For AI</TabsTrigger>
                 </TabsList>
               </Tabs>
+              {editorToggle}
             </nav>
           )}
           {section === Section.App && (
@@ -316,6 +336,7 @@ export function App() {
                   <TabsTrigger value={AppTab.Screens}>Screens</TabsTrigger>
                 </TabsList>
               </Tabs>
+              {editorToggle}
             </nav>
           )}
           <ScrollRootContext.Provider value={scrollRef}>
@@ -342,10 +363,12 @@ export function App() {
             </div>
           </ScrollRootContext.Provider>
         </main>
-        <Divider target={editorRef} />
+        {editorOpen && <Divider target={editorRef} />}
         <div
           ref={editorRef}
-          className="h-[45vh] w-full shrink-0 border-t border-pg-line lg:h-full lg:w-(--editor-w) lg:border-t-0"
+          inert={!editorOpen}
+          data-closed={editorOpen ? undefined : ''}
+          className="pg-editor h-[45vh] w-full shrink-0 border-t border-pg-line lg:h-full lg:w-(--editor-w) lg:border-t-0"
           style={{ '--editor-w': savedEditorWidth() } as React.CSSProperties}
         >
           <EditorPanel />

@@ -190,7 +190,7 @@ export function EditorPanel() {
   return (
     <aside
       aria-label="Theme editor"
-      className="flex h-full min-h-0 flex-col bg-pg-panel"
+      className="flex h-full min-h-0 w-full flex-col bg-pg-panel lg:w-(--editor-w)"
     >
       <header className="flex h-12 shrink-0 items-center gap-1 border-b border-pg-line pr-2 pl-2.5">
         <ThemeName />
