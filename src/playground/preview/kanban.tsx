@@ -45,6 +45,8 @@ const DRAG_AFTER = 4
 /** How near an edge the pointer scrolls the board, and how fast at the edge. */
 const EDGE = 56
 const SCROLL_SPEED = 14
+/** How far past a card's halfway line the dragged card goes before that card gives way. */
+const GIVE = 6
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -140,7 +142,9 @@ function CardFace({ task, done }: { task: Task; done: boolean }) {
         </span>
       </div>
       <div className="flex items-center gap-1.5">
-        <Badge variant={PRIORITY_BADGE[task.priority]}>{task.priority}</Badge>
+        <Badge variant={PRIORITY_BADGE[task.priority]} className="h-[1.125rem]! px-1.5! py-0! text-[0.6875rem]!">
+          {task.priority}
+        </Badge>
         <span className={`flex items-center gap-1 ${muted}`}>
           <Folder size={12} />
           {task.project}
@@ -333,35 +337,52 @@ export function KanbanBoard() {
     places.current = next
   })
 
-  /** The column under the pointer, and how many of its cards the pointer is past. */
-  const slotAt = (x: number, y: number): Slot | null => {
+  /**
+   * Where the card in the hand would land. Its column is the one its middle
+   * is over. In that column a card gives way as soon as the dragged card's
+   * leading edge passes its halfway line: one below the gap moves up when
+   * the dragged card's foot crosses it, one above moves down when its head
+   * does. `GIVE` past the line keeps a card from flickering back.
+   */
+  const slotAt = (): Slot | null => {
     const root = board.current
-    if (!root) return null
+    const current = live.current.drag
+    if (!root || !current) return null
+    const head = pointer.current.y - pointer.current.dy
+    const foot = head + current.height
+    const middle = pointer.current.x - pointer.current.dx + current.width / 2
     const lists = [...root.querySelectorAll<HTMLElement>('[data-list]')]
     let list = lists[0]
     let nearest = Infinity
     for (const candidate of lists) {
       const box = candidate.getBoundingClientRect()
-      const distance = x < box.left ? box.left - x : x > box.right ? x - box.right : 0
+      const distance = middle < box.left ? box.left - middle : middle > box.right ? middle - box.right : 0
       if (distance < nearest) {
         nearest = distance
         list = candidate
       }
     }
     if (!list) return null
+    const column = list.dataset.list as ColumnId
     const top = list.getBoundingClientRect().top - list.scrollTop
     // From where each card sits in the layout, not where a slide has it drawn.
     const cards = [...list.querySelectorAll<HTMLElement>('[data-card]')].filter(
-      (el) => el.dataset.card !== live.current.drag?.id,
+      (el) => el.dataset.card !== current.id,
     )
-    const index = cards.filter((el) => top + el.offsetTop + el.offsetHeight / 2 < y).length
-    return { column: list.dataset.list as ColumnId, index }
+    const gapAt = current.slot.column === column ? current.slot.index : null
+    const index = cards.filter((el, i) => {
+      const half = top + el.offsetTop + el.offsetHeight / 2
+      // A column the card has just come over has no gap yet: its middle decides.
+      if (gapAt === null) return half < (head + foot) / 2
+      return i < gapAt ? half - GIVE < head : half + GIVE < foot
+    }).length
+    return { column, index }
   }
 
   const follow = () => {
     const { x, y, dx, dy } = pointer.current
     if (ghost.current) ghost.current.style.translate = `${x - dx}px ${y - dy}px`
-    const slot = slotAt(x, y)
+    const slot = slotAt()
     const current = live.current.drag
     if (slot && current && (slot.column !== current.slot.column || slot.index !== current.slot.index)) {
       setDrag({ ...current, slot })
