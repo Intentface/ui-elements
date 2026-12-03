@@ -54,7 +54,7 @@ export function ShapeSection() {
       <Row label="Controls" title="Control height">
         <Segmented<SpacingDensity>
           label="Control height"
-          className="w-full"
+          fit
           value={density}
           options={[
             { value: 'compact', label: 'Compact' },
@@ -67,7 +67,7 @@ export function ShapeSection() {
       <Row label="Shadow" title="--td-shadow">
         <Segmented<ShadowLevel>
           label="Shadow"
-          className="w-full"
+          fit
           value={shape.shadowLevel}
           options={[
             { value: 'none', label: 'None' },

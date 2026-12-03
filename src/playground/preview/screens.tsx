@@ -1,37 +1,20 @@
 import * as React from 'react'
-import { Nav, Shell } from '@/components/app'
+import { GenUiView } from '@/components/genui/genui-view'
 import {
-  Bell,
-  Buildings,
-  ChartBar,
+  ArrowClockwise,
+  CalendarBlank,
   Check,
-  CheckCircle,
   DotsThree,
-  Funnel,
-  GearSix,
-  House,
-  Lock,
-  MagnifyingGlass,
+  Flag,
   Plus,
   Target,
   Trash,
-  Users,
-  Wallet,
   Warning,
 } from '@/components/icons'
 import {
   Avatar,
   Badge,
   Button,
-  Checkbox,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Empty,
-  Field,
   Input,
   Menu,
   MenuContent,
@@ -39,50 +22,77 @@ import {
   MenuItem,
   MenuSeparator,
   MenuTrigger,
-  Pagination,
   Popover,
   PopoverContent,
   PopoverTitle,
   PopoverTrigger,
   Progress,
-  RadioGroup,
-  RadioGroupItem,
-  Select,
-  Separator,
   Slider,
-  Switch,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Textarea,
   ToggleGroup,
   ToggleGroupItem,
 } from '@/components/view'
 import { cn } from '@/lib/utils'
 
 /* ──────────────────────────────────────
-   Three more App UI screens, each a whole window as the CRM workspace is:
-   a pipeline to filter and act on, a workspace's settings, and an upgrade in
-   steps. They hold their own state and talk to nothing.
+   Small apps of the kind a model builds inside a product: a question worked
+   out with a few controls, not a product's own screens. A scenario planner,
+   a resource planner and a kanban board. Each holds its own state and talks
+   to nothing.
    ────────────────────────────────────── */
 
 const muted = 'text-(--td-text-secondary)'
 const faint = 'text-(--td-text-muted)'
 const line = 'border-(--td-text-muted)/15'
+const heading = 'font-(family-name:--td-heading-font) font-(--td-heading-weight)'
 
-/** The window a screen stands in: the theme's page, cut to a corner. */
-function Window({ children, className }: { children: React.ReactNode; className?: string }) {
+/** The panel a small app stands in: a title, what acts on the whole, the app. */
+function MiniApp({
+  icon,
+  title,
+  note,
+  actions,
+  children,
+  className,
+}: {
+  icon: React.ReactNode
+  title: string
+  note?: React.ReactNode
+  actions?: React.ReactNode
+  children: React.ReactNode
+  className?: string
+}) {
   return (
-    <div
+    <section
       className={cn(
-        'h-[42rem] overflow-hidden rounded-[min(var(--td-corner),0.75rem)] ring-1 ring-(--td-text-muted)/25',
+        'flex flex-col overflow-hidden rounded-[min(var(--td-corner),0.875rem)] bg-(--td-bg) text-(length:--td-small) text-(--td-text) ring-1 ring-(--td-text-muted)/25',
         className,
       )}
     >
+      <header className={`flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b ${line} px-4 py-2`}>
+        <span className={`flex ${faint}`}>{icon}</span>
+        <strong>{title}</strong>
+        {note && <span className={faint}>{note}</span>}
+        <div className="ml-auto flex items-center gap-2">{actions}</div>
+      </header>
       {children}
+    </section>
+  )
+}
+
+function Figure({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: 'danger' | 'success' }) {
+  return (
+    <div className="flex min-w-32 flex-1 flex-col gap-1 rounded-[min(var(--td-corner),0.75rem)] bg-(--td-text)/4 px-4 py-3">
+      <span className={muted}>{label}</span>
+      <span
+        className={cn(
+          `${heading} text-(length:--td-h3) leading-tight tabular-nums`,
+          tone === 'danger' && 'text-(--td-danger)',
+          tone === 'success' && 'text-(--td-success)',
+        )}
+      >
+        {value}
+      </span>
+      {note && <span className={faint}>{note}</span>}
     </div>
   )
 }
@@ -94,1031 +104,699 @@ const initials = (name: string) =>
     .slice(0, 2)
     .join('')
 
-/* ── Pipeline: figures that follow the filters, a table to pick from, an action to confirm ── */
+/* ── Scenario planner: a few assumptions, and what a year looks like under them ── */
 
-const Stage = { Lead: 'Lead', Qualified: 'Qualified', Proposal: 'Proposal' } as const
-type Stage = (typeof Stage)[keyof typeof Stage]
-
-/** How likely a deal at each stage is to close: what the forecast weighs by. */
-const ODDS: Record<Stage, number> = { Lead: 0.2, Qualified: 0.5, Proposal: 0.8 }
-
-interface Deal {
-  id: string
-  account: string
-  owner: string
-  stage: Stage
-  /** In thousands of euros. */
-  value: number
-  health: number
-  closes: string
+interface Assumptions {
+  /** New customers a month, as a share of the customers there are. */
+  growth: number
+  /** Customers lost a month, as a share. */
+  churn: number
+  /** What a customer pays a month, in euros. */
+  price: number
+  /** People hired each quarter. */
+  hires: number
 }
 
-const DEALS: Deal[] = [
-  { id: 'd1', account: 'Northwind Freight', owner: 'Kim Ito', stage: Stage.Proposal, value: 84, health: 38, closes: '14 Mar' },
-  { id: 'd2', account: 'Globex Energy', owner: 'Sam Rivera', stage: Stage.Proposal, value: 62, health: 44, closes: '21 Mar' },
-  { id: 'd3', account: 'Initech', owner: 'Kim Ito', stage: Stage.Qualified, value: 38, health: 81, closes: '2 Apr' },
-  { id: 'd4', account: 'Contoso Retail', owner: 'Ada Park', stage: Stage.Lead, value: 12, health: 67, closes: '18 Apr' },
-  { id: 'd5', account: 'Umbrella Health', owner: 'Sam Rivera', stage: Stage.Qualified, value: 55, health: 72, closes: '9 Apr' },
-  { id: 'd6', account: 'Hooli', owner: 'Ada Park', stage: Stage.Lead, value: 20, health: 90, closes: '30 Apr' },
-  { id: 'd7', account: 'Stark Cargo', owner: 'Kim Ito', stage: Stage.Proposal, value: 120, health: 86, closes: '28 Mar' },
-  { id: 'd8', account: 'Wayne Grid', owner: 'Sam Rivera', stage: Stage.Lead, value: 9, health: 31, closes: '6 May' },
-  { id: 'd9', account: 'Wonka Foods', owner: 'Ada Park', stage: Stage.Qualified, value: 47, health: 64, closes: '11 Apr' },
-  { id: 'd10', account: 'Polar Lines', owner: 'Kim Ito', stage: Stage.Qualified, value: 73, health: 77, closes: '4 Apr' },
-  { id: 'd11', account: 'Medix', owner: 'Ada Park', stage: Stage.Proposal, value: 41, health: 58, closes: '25 Mar' },
-]
-const OWNERS = [...new Set(DEALS.map((deal) => deal.owner))]
-const AT_RISK_BELOW = 50
-const PAGE_SIZE = 6
-const euros = (thousands: number) => `€${Math.round(thousands)}k`
+const SCENARIOS = {
+  base: { label: 'Base', growth: 5, churn: 2, price: 90, hires: 2 },
+  upside: { label: 'Upside', growth: 8, churn: 1.5, price: 95, hires: 3 },
+  downside: { label: 'Downside', growth: 2.5, churn: 3, price: 85, hires: 1 },
+} as const satisfies Record<string, Assumptions & { label: string }>
+type ScenarioId = keyof typeof SCENARIOS
 
-function Figure({ label, value, note }: { label: string; value: string; note?: React.ReactNode }) {
+const START = { customers: 2000, team: 18, cash: 600 }
+/** In thousands of euros a month. */
+const COST = { person: 8.5, fixed: 35 }
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** Two years, month by month, in thousands of euros. */
+function project(a: Assumptions) {
+  let { customers, team, cash } = START
+  const months = []
+  for (let m = 0; m < 24; m++) {
+    if (m > 0 && m % 3 === 0) team += a.hires
+    customers *= 1 + (a.growth - a.churn) / 100
+    const revenue = (customers * a.price) / 1000
+    const costs = team * COST.person + COST.fixed
+    cash += revenue - costs
+    months.push({ revenue, costs, cash })
+  }
+  const year = months.slice(0, 12)
+  const evenAt = months.findIndex((month) => month.revenue >= month.costs)
+  const dryAt = months.findIndex((month) => month.cash < 0)
+  return {
+    rows: year.map((month, i) => ({
+      Month: MONTHS[i],
+      Revenue: Math.round(month.revenue),
+      Costs: Math.round(month.costs),
+    })),
+    arr: year[11].revenue * 12,
+    cash: year[11].cash,
+    evenAt,
+    dryAt,
+  }
+}
+
+const k = (thousands: number) =>
+  Math.abs(thousands) >= 1000 ? `€${(thousands / 1000).toFixed(2)}m` : `€${Math.round(thousands)}k`
+const monthName = (index: number) => `${MONTHS[index % 12]}${index >= 12 ? ' next year' : ''}`
+
+/** The chart is a view, as a model would write it: only its data changes. */
+const SCENARIO_CHART = {
+  v: 1,
+  root: 'chart',
+  elements: {
+    chart: {
+      type: 'Chart',
+      props: { kind: 'line', x: 'Month', y: ['Revenue', 'Costs'], data: { $data: 'months' } },
+    },
+  },
+}
+
+export function ScenarioPlanner() {
+  const [all, setAll] = React.useState<Record<ScenarioId, Assumptions>>(SCENARIOS)
+  const [id, setId] = React.useState<ScenarioId>('base')
+  const a = all[id]
+  const set = (patch: Partial<Assumptions>) => setAll((before) => ({ ...before, [id]: { ...before[id], ...patch } }))
+  const result = project(a)
+  const data = React.useMemo(() => ({ months: result.rows }), [JSON.stringify(result.rows)])
+  const preset = SCENARIOS[id]
+  const edited = (['growth', 'churn', 'price', 'hires'] as const).some((key) => a[key] !== preset[key])
+
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-[min(var(--td-corner),0.75rem)] bg-(--td-text)/4 px-4 py-3">
-      <span className={muted}>{label}</span>
-      <span className="font-(family-name:--td-heading-font) text-(length:--td-h3) leading-tight font-(--td-heading-weight) tabular-nums">
-        {value}
-      </span>
-      {note && <span className={faint}>{note}</span>}
-    </div>
-  )
-}
-
-export function PipelineScreen() {
-  const [deals, setDeals] = React.useState(DEALS)
-  const [query, setQuery] = React.useState('')
-  const [stages, setStages] = React.useState<string[]>(Object.values(Stage))
-  const [owner, setOwner] = React.useState('all')
-  const [riskOnly, setRiskOnly] = React.useState(false)
-  const [minValue, setMinValue] = React.useState(0)
-  const [page, setPage] = React.useState(1)
-  const [picked, setPicked] = React.useState<ReadonlySet<string>>(new Set())
-  const [confirming, setConfirming] = React.useState(false)
-
-  const shown = deals.filter(
-    (deal) =>
-      deal.account.toLowerCase().includes(query.trim().toLowerCase()) &&
-      stages.includes(deal.stage) &&
-      (owner === 'all' || deal.owner === owner) &&
-      (!riskOnly || deal.health < AT_RISK_BELOW) &&
-      deal.value >= minValue,
-  )
-  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE))
-  const current = Math.min(page, pages)
-  const rows = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
-  const chosen = shown.filter((deal) => picked.has(deal.id))
-  const more = (riskOnly ? 1 : 0) + (minValue > 0 ? 1 : 0)
-  const filtered = more > 0 || query !== '' || owner !== 'all' || stages.length < 3
-
-  const open = shown.reduce((sum, deal) => sum + deal.value, 0)
-  const weighted = shown.reduce((sum, deal) => sum + deal.value * ODDS[deal.stage], 0)
-  const atRisk = shown.filter((deal) => deal.health < AT_RISK_BELOW)
-
-  // Any filter change starts again from the first page.
-  const filter =
-    <T,>(set: (value: T) => void) =>
-    (value: T) => {
-      set(value)
-      setPage(1)
-    }
-  const pick = (ids: string[], on: boolean) =>
-    setPicked((before) => {
-      const next = new Set(before)
-      for (const id of ids) {
-        if (on) next.add(id)
-        else next.delete(id)
+    <MiniApp
+      icon={<Target size={16} />}
+      title="Scenario planner"
+      note="Next year, month by month"
+      actions={
+        <>
+          {edited && (
+            <Button variant="ghost" size="sm" onClick={() => set(preset)}>
+              <ArrowClockwise size={13} />
+              Reset
+            </Button>
+          )}
+          <ToggleGroup
+            type="single"
+            value={id}
+            onValueChange={(value) => typeof value === 'string' && value && setId(value as ScenarioId)}
+          >
+            {(Object.keys(SCENARIOS) as ScenarioId[]).map((key) => (
+              <ToggleGroupItem key={key} value={key}>
+                {SCENARIOS[key].label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </>
       }
-      return next
-    })
-  const reset = () => {
-    setQuery('')
-    setStages(Object.values(Stage))
-    setOwner('all')
-    setRiskOnly(false)
-    setMinValue(0)
-    setPage(1)
-  }
-  const move = (stage: Stage) => {
-    const ids = new Set(chosen.map((deal) => deal.id))
-    setDeals((before) => before.map((deal) => (ids.has(deal.id) ? { ...deal, stage } : deal)))
-    setPicked(new Set())
-  }
-
-  return (
-    <Window>
-      <Shell>
-        <Shell.Sidebar>
-          <Shell.SidebarHeader>
-            <Buildings size={16} />
-            Acme Sales
-          </Shell.SidebarHeader>
-          <Nav aria-label="Main">
-            <Nav.List>
-              <Nav.Item value="home" icon={<House />}>
-                Overview
-              </Nav.Item>
-              <Nav.Item value="pipeline" icon={<ChartBar />} active>
-                Pipeline
-              </Nav.Item>
-              <Nav.Item value="forecast" icon={<Target />}>
-                Forecast
-              </Nav.Item>
-              <Nav.Section>Teams</Nav.Section>
-              <Nav.Item value="enterprise" icon={<Users />} count={5}>
-                Enterprise
-              </Nav.Item>
-              <Nav.Item value="mid" icon={<Users />} count={6}>
-                Mid-market
-              </Nav.Item>
-            </Nav.List>
-          </Nav>
-        </Shell.Sidebar>
-        <Shell.Viewport>
-          <Shell.Page>
-            <Shell.Header>
-              <strong className="min-w-0 flex-1 truncate">Pipeline</strong>
-              <span className={faint}>Q1, closing by May</span>
-              <Button size="sm">
-                <Plus size={14} />
-                New deal
-              </Button>
-            </Shell.Header>
-
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-              <div className="flex flex-wrap gap-3">
-                <Figure label="Open" value={euros(open)} note={`${shown.length} deals`} />
-                <Figure label="Weighted forecast" value={euros(weighted)} note="By stage odds" />
-                <Figure
-                  label="At risk"
-                  value={String(atRisk.length)}
-                  note={atRisk.length > 0 ? `${euros(atRisk.reduce((sum, deal) => sum + deal.value, 0))} of the open value` : 'Nothing to chase'}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-44 flex-1">
-                  <MagnifyingGlass
-                    size={15}
-                    className={`pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 ${faint}`}
-                  />
-                  <Input
-                    aria-label="Search accounts"
-                    placeholder="Search accounts"
-                    value={query}
-                    onChange={(e) => filter(setQuery)(e.target.value)}
-                    className="w-full pl-9!"
-                  />
-                </div>
-                <ToggleGroup
-                  type="multiple"
-                  value={stages}
-                  onValueChange={(value) => filter(setStages)(value as string[])}
-                >
-                  {Object.values(Stage).map((stage) => (
-                    <ToggleGroupItem key={stage} value={stage}>
-                      {stage}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-                <div className="w-40">
-                  <Select
-                    value={owner}
-                    onValueChange={filter(setOwner)}
-                    options={[
-                      { value: 'all', label: 'Every owner' },
-                      ...OWNERS.map((name) => ({ value: name, label: name })),
-                    ]}
-                  />
-                </div>
-                <Popover>
-                  <PopoverTrigger render={<Button variant="outline" />}>
-                    <Funnel size={14} />
-                    More
-                    {more > 0 && <Badge>{more}</Badge>}
-                  </PopoverTrigger>
-                  <PopoverContent align="end" className="w-72">
-                    <PopoverTitle>More filters</PopoverTitle>
-                    <div className="flex flex-col gap-4">
-                      <Slider
-                        label="Worth at least"
-                        max={100}
-                        step={5}
-                        value={minValue}
-                        readout={euros}
-                        onChange={filter(setMinValue)}
-                      />
-                      <Switch label="At risk only" checked={riskOnly} onChange={filter(setRiskOnly)} />
-                    </div>
-                  </PopoverContent>
-                </Popover>
-                {filtered && (
-                  <Button variant="ghost" onClick={reset}>
-                    Reset
-                  </Button>
-                )}
-              </div>
-
-              {rows.length === 0 ? (
-                <Empty title="No deals match" description="Loosen a filter to see more.">
-                  <Button variant="outline" size="sm" onClick={reset}>
-                    Clear filters
-                  </Button>
-                </Empty>
-              ) : (
-                // The shell's small type, as everything else on the page.
-                <Table className="[&_td]:text-(length:--td-small)! [&_th]:text-(length:--td-small)!">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-10">
-                        <Checkbox
-                          checked={rows.every((deal) => picked.has(deal.id))}
-                          onChange={(on) => pick(rows.map((deal) => deal.id), on)}
-                        />
-                      </TableHead>
-                      <TableHead>Account</TableHead>
-                      <TableHead>Owner</TableHead>
-                      <TableHead>Stage</TableHead>
-                      <TableHead>Health</TableHead>
-                      <TableHead>Closes</TableHead>
-                      <TableHead className="text-right!">Value</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((deal) => (
-                      <TableRow key={deal.id}>
-                        <TableCell>
-                          <Checkbox checked={picked.has(deal.id)} onChange={(on) => pick([deal.id], on)} />
-                        </TableCell>
-                        <TableCell>
-                          <span className="flex items-center gap-2.5">
-                            <Avatar
-                              fallback={initials(deal.account)}
-                              size="sm"
-                              className="size-6! text-[0.625rem]!"
-                            />
-                            <span className="truncate font-medium">{deal.account}</span>
-                            {deal.health < AT_RISK_BELOW && <Badge variant="warning">At risk</Badge>}
-                          </span>
-                        </TableCell>
-                        <TableCell className={muted}>{deal.owner}</TableCell>
-                        <TableCell>
-                          <Badge variant="secondary">{deal.stage}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          <span className="flex items-center gap-2">
-                            <Progress value={deal.health} className="w-14" />
-                            <span className="tabular-nums">{deal.health}</span>
-                          </span>
-                        </TableCell>
-                        <TableCell className={muted}>{deal.closes}</TableCell>
-                        <TableCell className="text-right! tabular-nums">{euros(deal.value)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </div>
-
-            <div className={`flex flex-wrap items-center gap-2 border-t ${line} px-4 py-2`}>
-              {chosen.length === 0 ? (
-                <span className={`mr-auto ${faint}`}>
-                  {shown.length} of {deals.length} deals
-                </span>
-              ) : (
-                <>
-                  <span className="mr-auto">
-                    {chosen.length} selected, {euros(chosen.reduce((sum, deal) => sum + deal.value, 0))}
-                  </span>
-                  <Menu>
-                    <MenuTrigger render={<Button variant="outline" size="sm" />}>Move to</MenuTrigger>
-                    <MenuContent side="top" align="end">
-                      <MenuGroup label="Stage">
-                        {Object.values(Stage).map((stage) => (
-                          <MenuItem key={stage} onClick={() => move(stage)}>
-                            {stage}
-                          </MenuItem>
-                        ))}
-                      </MenuGroup>
-                      <MenuSeparator />
-                      <MenuItem tone="danger" icon={<Trash size={14} />} onClick={() => setConfirming(true)}>
-                        Archive
-                      </MenuItem>
-                    </MenuContent>
-                  </Menu>
-                  <Button variant="destructive" size="sm" onClick={() => setConfirming(true)}>
-                    Archive
-                  </Button>
-                </>
-              )}
-              <Pagination page={current} totalPages={pages} onPageChange={setPage} />
-            </div>
-          </Shell.Page>
-        </Shell.Viewport>
-      </Shell>
-
-      <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              Archive {chosen.length} {chosen.length === 1 ? 'deal' : 'deals'}?
-            </DialogTitle>
-            <DialogDescription>
-              {chosen.map((deal) => deal.account).join(', ')} will leave every open list. You can restore them
-              from the archive.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirming(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                const ids = new Set(chosen.map((deal) => deal.id))
-                setDeals((before) => before.filter((deal) => !ids.has(deal.id)))
-                setPicked(new Set())
-                setConfirming(false)
-              }}
-            >
-              Archive
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </Window>
-  )
-}
-
-/* ── Settings: sections in a sidebar, a row per setting, changes held until saved ── */
-
-const SETTINGS = {
-  name: 'Sales workspace',
-  about: 'Pipeline, renewals and forecasts for the EMEA team.',
-  region: 'eu',
-  weekStart: 'mon',
-  digest: true,
-  mentions: true,
-  risk: false,
-  cadence: 'weekly',
-  threshold: 60,
-  twoFactor: true,
-  session: '30',
-}
-type Settings = typeof SETTINGS
-type Set = <K extends keyof Settings>(key: K, value: Settings[K]) => void
-
-const Role = { Owner: 'owner', Admin: 'admin', Member: 'member' } as const
-type Role = (typeof Role)[keyof typeof Role]
-const ROLES = [
-  { value: Role.Owner, label: 'Owner' },
-  { value: Role.Admin, label: 'Admin' },
-  { value: Role.Member, label: 'Member' },
-]
-
-interface Member {
-  email: string
-  name: string
-  role: Role
-  pending?: boolean
-}
-const MEMBERS: Member[] = [
-  { email: 'kim@acme.example', name: 'Kim Ito', role: Role.Owner },
-  { email: 'sam@acme.example', name: 'Sam Rivera', role: Role.Admin },
-  { email: 'ada@acme.example', name: 'Ada Park', role: Role.Member },
-  { email: 'noor@acme.example', name: 'Noor Haddad', role: Role.Member },
-]
-
-/** One setting: what it is on the left, its control on the right. */
-function Setting({
-  title,
-  description,
-  children,
-  stacked,
-}: {
-  title: string
-  description?: string
-  children: React.ReactNode
-  /** The control takes a row of its own under the words. */
-  stacked?: boolean
-}) {
-  return (
-    <div
-      className={cn(
-        `flex gap-x-8 gap-y-3 border-b ${line} py-4 last:border-b-0`,
-        stacked ? 'flex-col' : 'flex-wrap items-center justify-between',
-      )}
     >
-      <div className="max-w-sm min-w-48 flex-1">
-        <div className="font-medium">{title}</div>
-        {description && <div className={`mt-0.5 ${muted}`}>{description}</div>}
-      </div>
-      <div className={stacked ? undefined : 'w-64 max-w-full'}>{children}</div>
-    </div>
-  )
-}
-
-/** A switch's row: the control hugs the right edge. */
-function Toggle({
-  title,
-  description,
-  checked,
-  onChange,
-}: {
-  title: string
-  description: string
-  checked: boolean
-  onChange: (on: boolean) => void
-}) {
-  return (
-    <div className={`flex items-center justify-between gap-8 border-b ${line} py-4 last:border-b-0`}>
-      <div className="min-w-0">
-        <div className="font-medium">{title}</div>
-        <div className={`mt-0.5 ${muted}`}>{description}</div>
-      </div>
-      <Switch checked={checked} onChange={onChange} />
-    </div>
-  )
-}
-
-function General({ draft, set, nameError }: { draft: Settings; set: Set; nameError?: string }) {
-  const [deleting, setDeleting] = React.useState(false)
-  const [typed, setTyped] = React.useState('')
-  return (
-    <>
-      <Setting title="Name" description="What people see when they are invited.">
-        <Field error={nameError}>
-          <Input aria-label="Name" value={draft.name} onChange={(e) => set('name', e.target.value)} />
-        </Field>
-      </Setting>
-      <Setting title="About" description="One or two lines, shown on the workspace's front page." stacked>
-        <Textarea aria-label="About" rows={3} value={draft.about} onChange={(e) => set('about', e.target.value)} />
-      </Setting>
-      <Setting title="Data region" description="Where records are kept. Moving takes about a day.">
-        <Select
-          value={draft.region}
-          onValueChange={(value) => set('region', value)}
-          options={[
-            { value: 'eu', label: 'Europe (Frankfurt)' },
-            { value: 'us', label: 'United States (Virginia)' },
-            { value: 'ap', label: 'Asia Pacific (Singapore)' },
-          ]}
-        />
-      </Setting>
-      <Setting title="Week starts on" description="For calendars and weekly figures.">
-        <ToggleGroup
-          type="single"
-          value={draft.weekStart}
-          className="w-full"
-          onValueChange={(value) => typeof value === 'string' && value && set('weekStart', value)}
-        >
-          <ToggleGroupItem value="mon" className="flex-1">
-            Monday
-          </ToggleGroupItem>
-          <ToggleGroupItem value="sun" className="flex-1">
-            Sunday
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </Setting>
-      <Setting title="Delete workspace" description="Every list, record and member goes with it. This cannot be undone.">
-        <Button variant="destructive" onClick={() => setDeleting(true)}>
-          Delete workspace…
-        </Button>
-      </Setting>
-
-      <Dialog
-        open={deleting}
-        onOpenChange={(open) => {
-          setDeleting(open)
-          setTyped('')
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete {draft.name}?</DialogTitle>
-            <DialogDescription>Type the workspace's name to confirm.</DialogDescription>
-          </DialogHeader>
-          <Input
-            aria-label="Workspace name"
-            placeholder={draft.name}
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
+      <div className="grid @3xl:grid-cols-[19rem_minmax(0,1fr)]">
+        <div className={`flex flex-col gap-3 border-b ${line} p-4 @3xl:border-r @3xl:border-b-0`}>
+          <span className={muted}>Assumptions</span>
+          <Slider
+            label="New customers"
+            max={12}
+            step={0.5}
+            value={a.growth}
+            readout={(v) => `${v}%\u00a0a\u00a0month`}
+            onChange={(growth) => set({ growth })}
           />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleting(false)}>
-              Cancel
-            </Button>
-            <Button variant="destructive" disabled={typed !== draft.name} onClick={() => setDeleting(false)}>
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
-  )
-}
-
-function Notifications({ draft, set }: { draft: Settings; set: Set }) {
-  return (
-    <>
-      <Toggle
-        title="Pipeline digest"
-        description="What moved, what closed and what stalled."
-        checked={draft.digest}
-        onChange={(on) => set('digest', on)}
-      />
-      <Toggle
-        title="Mentions"
-        description="When someone names you in a note or a thread."
-        checked={draft.mentions}
-        onChange={(on) => set('mentions', on)}
-      />
-      <Toggle
-        title="Accounts at risk"
-        description="When an account's health drops under the line below."
-        checked={draft.risk}
-        onChange={(on) => set('risk', on)}
-      />
-      <Setting title="Digest arrives" description="In your own time zone, at 08:00.">
-        <RadioGroup value={draft.cadence} onValueChange={(value) => set('cadence', value)}>
-          <RadioGroupItem value="daily" label="Every morning" />
-          <RadioGroupItem value="weekly" label="Mondays" />
-          <RadioGroupItem value="monthly" label="First of the month" />
-        </RadioGroup>
-      </Setting>
-      <Setting title="At risk below" description="An account's health, from 0 to 100." stacked>
-        <Slider label="Health" value={draft.threshold} step={5} onChange={(value) => set('threshold', value)} />
-      </Setting>
-    </>
-  )
-}
-
-function Security({ draft, set }: { draft: Settings; set: Set }) {
-  return (
-    <>
-      <Toggle
-        title="Two-step sign-in"
-        description="Everyone confirms with a code or a key after their password."
-        checked={draft.twoFactor}
-        onChange={(on) => set('twoFactor', on)}
-      />
-      <Setting title="Sign out after" description="Of no activity, on every device.">
-        <Select
-          value={draft.session}
-          onValueChange={(value) => set('session', value)}
-          options={[
-            { value: '7', label: '7 days' },
-            { value: '30', label: '30 days' },
-            { value: '90', label: '90 days' },
-          ]}
-        />
-      </Setting>
-    </>
-  )
-}
-
-function Members() {
-  const [members, setMembers] = React.useState(MEMBERS)
-  const [email, setEmail] = React.useState('')
-  const [role, setRole] = React.useState<Role>(Role.Member)
-  const valid = /^\S+@\S+\.\S+$/.test(email) && !members.some((member) => member.email === email)
-  const invite = () => {
-    if (!valid) return
-    setMembers((before) => [...before, { email, name: email.split('@')[0], role, pending: true }])
-    setEmail('')
-  }
-  return (
-    <>
-      <form
-        className={`flex flex-wrap items-center gap-2 border-b ${line} py-4`}
-        onSubmit={(e) => {
-          e.preventDefault()
-          invite()
-        }}
-      >
-        <Input
-          type="email"
-          aria-label="Email to invite"
-          placeholder="name@company.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="min-w-48 flex-1"
-        />
-        <div className="w-32">
-          <Select value={role} onValueChange={(value) => setRole(value as Role)} options={ROLES.slice(1)} />
+          <Slider
+            label="Churn"
+            max={6}
+            step={0.25}
+            value={a.churn}
+            readout={(v) => `${v}%\u00a0a\u00a0month`}
+            onChange={(churn) => set({ churn })}
+          />
+          <Slider
+            label="Price"
+            min={40}
+            max={200}
+            step={5}
+            value={a.price}
+            readout={(v) => `€${v}`}
+            onChange={(price) => set({ price })}
+          />
+          <Slider
+            label="Hires"
+            max={6}
+            value={a.hires}
+            readout={(v) => `${v}\u00a0a\u00a0quarter`}
+            onChange={(hires) => set({ hires })}
+          />
+          <p className={`m-0 mt-1 leading-relaxed ${faint}`}>
+            Starts from {START.customers} customers, a team of {START.team} and {k(START.cash)} in the bank.
+          </p>
         </div>
-        <Button type="submit" disabled={!valid}>
-          Invite
-        </Button>
-      </form>
-      {members.map((member) => (
-        <div key={member.email} className={`flex items-center gap-3 border-b ${line} py-3 last:border-b-0`}>
-          <Avatar fallback={initials(member.name).toUpperCase()} size="sm" />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 font-medium">
-              <span className="truncate">{member.name}</span>
-              {member.pending && <Badge variant="secondary">Invited</Badge>}
-            </div>
-            <div className={`truncate ${muted}`}>{member.email}</div>
-          </div>
-          <div className="w-32">
-            <Select
-              value={member.role}
-              disabled={member.role === Role.Owner}
-              onValueChange={(value) =>
-                setMembers((before) =>
-                  before.map((other) => (other.email === member.email ? { ...other, role: value as Role } : other)),
-                )
-              }
-              options={member.role === Role.Owner ? ROLES : ROLES.slice(1)}
+
+        <div className="flex min-w-0 flex-col gap-4 p-4">
+          <div className="flex flex-wrap gap-3">
+            <Figure label="ARR in December" value={k(result.arr)} />
+            <Figure
+              label="Breaks even"
+              value={result.evenAt === -1 ? 'Not in two years' : monthName(result.evenAt)}
+              tone={result.evenAt === -1 ? 'danger' : undefined}
+            />
+            <Figure
+              label="Cash"
+              value={result.dryAt === -1 ? k(result.cash) : `Out in ${monthName(result.dryAt)}`}
+              note={result.dryAt === -1 ? 'In the bank in December' : undefined}
+              tone={result.dryAt === -1 ? undefined : 'danger'}
             />
           </div>
-          <Menu>
-            <MenuTrigger
-              render={
+          <GenUiView spec={SCENARIO_CHART} data={data} inheritTheme />
+          <div className={`flex flex-col border-t ${line}`}>
+            {(Object.keys(SCENARIOS) as ScenarioId[]).map((key) => {
+              const other = project(all[key])
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={key === id}
+                  onClick={() => setId(key)}
+                  className={`grid cursor-pointer grid-cols-[1fr_repeat(3,minmax(0,7rem))] items-center gap-3 border-0 border-b ${line} bg-transparent px-2 py-2 text-left text-(length:--td-small) text-(--td-text) outline-none last:border-b-0 hover:bg-(--td-text)/4 focus-visible:bg-(--td-text)/6 aria-pressed:bg-(--td-text)/6`}
+                >
+                  <span className="font-medium">{SCENARIOS[key].label}</span>
+                  <span className="text-right tabular-nums">{k(other.arr)}</span>
+                  <span className={`text-right ${muted}`}>
+                    {other.evenAt === -1 ? 'No break-even' : `Even ${other.evenAt >= 12 ? 'next' : 'in'} ${MONTHS[other.evenAt % 12]}`}
+                  </span>
+                  <span
+                    className={`text-right tabular-nums ${other.dryAt === -1 ? muted : 'text-(--td-danger)'}`}
+                  >
+                    {other.dryAt === -1 ? `${k(other.cash)} left` : `Dry ${other.dryAt >= 12 ? 'next' : 'in'} ${MONTHS[other.dryAt % 12]}`}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+    </MiniApp>
+  )
+}
+
+/* ── Resource planner: who is on what, week by week, against five days and a budget ── */
+
+const PROJECTS = [
+  { id: 'atlas', name: 'Atlas launch', budget: 60, color: 'var(--td-accent)' },
+  { id: 'billing', name: 'Billing rework', budget: 40, color: 'var(--td-success)' },
+  { id: 'audit', name: 'Security audit', budget: 18, color: 'var(--td-warning)' },
+  { id: 'support', name: 'Support', budget: 24, color: 'color-mix(in srgb, var(--td-text) 45%, transparent)' },
+] as const
+type ProjectId = (typeof PROJECTS)[number]['id']
+type Week = Partial<Record<ProjectId, number>>
+
+const PEOPLE = [
+  { id: 'kim', name: 'Kim Ito', role: 'Design' },
+  { id: 'sam', name: 'Sam Rivera', role: 'Frontend' },
+  { id: 'ada', name: 'Ada Park', role: 'Backend' },
+  { id: 'noor', name: 'Noor Haddad', role: 'Backend' },
+  { id: 'timo', name: 'Timo Niemi', role: 'QA' },
+] as const
+const WEEKS = ['3 Mar', '10 Mar', '17 Mar', '24 Mar', '31 Mar', '7 Apr']
+const WEEK_DAYS = 5
+
+const PLAN: Record<string, Week[]> = {
+  kim: [{ atlas: 4 }, { atlas: 4, support: 1 }, { atlas: 3, billing: 2 }, { billing: 3 }, { billing: 2 }, {}],
+  sam: [{ atlas: 5 }, { atlas: 5 }, { atlas: 4, support: 2 }, { atlas: 3, billing: 2 }, { billing: 4 }, { billing: 3 }],
+  ada: [{ billing: 3, support: 1 }, { billing: 4 }, { billing: 4, audit: 2 }, { audit: 3, billing: 2 }, { audit: 2 }, { atlas: 2 }],
+  noor: [{ atlas: 3 }, { atlas: 3, audit: 1 }, { audit: 3 }, { audit: 3, support: 1 }, { atlas: 4 }, { atlas: 3 }],
+  timo: [{ support: 2 }, { support: 2, atlas: 1 }, { atlas: 3 }, { atlas: 4, support: 2 }, { atlas: 3, billing: 1 }, { billing: 2 }],
+}
+
+const days = (week: Week) => Object.values(week).reduce((sum, value) => sum + (value ?? 0), 0)
+const dayText = (value: number) => `${value} ${value === 1 ? 'day' : 'days'}`
+
+function WeekCell({
+  week,
+  label,
+  focus,
+  onChange,
+}: {
+  week: Week
+  label: string
+  focus: ProjectId | null
+  onChange: (week: Week) => void
+}) {
+  const total = days(week)
+  const over = total > WEEK_DAYS
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            aria-label={`${label}: ${dayText(total)} planned`}
+            className="flex h-11 min-w-0 cursor-pointer flex-col justify-center gap-1 rounded-[min(var(--td-corner),0.5rem)] border-0 bg-transparent px-1.5 text-(--td-text) outline-none hover:bg-(--td-text)/5 focus-visible:ring-2 focus-visible:ring-(--td-accent) data-popup-open:bg-(--td-text)/7"
+          />
+        }
+      >
+        <span className="flex h-2 overflow-hidden rounded-full bg-(--td-text)/8">
+          {PROJECTS.map((project) => {
+            const value = week[project.id] ?? 0
+            return value > 0 ? (
+              <span
+                key={project.id}
+                className="h-full transition-[width,opacity] duration-200"
+                style={{
+                  width: `${(value / Math.max(total, WEEK_DAYS)) * 100}%`,
+                  background: project.color,
+                  opacity: focus && focus !== project.id ? 0.2 : 1,
+                }}
+              />
+            ) : null
+          })}
+        </span>
+        <span className={`text-left text-[0.6875rem] leading-none tabular-nums ${over ? 'font-medium text-(--td-danger)' : faint}`}>
+          {total === 0 ? 'Free' : `${total} / ${WEEK_DAYS}`}
+        </span>
+      </PopoverTrigger>
+      <PopoverContent className="w-72">
+        <PopoverTitle>{label}</PopoverTitle>
+        <div className="flex flex-col gap-2">
+          {PROJECTS.map((project) => (
+            <Slider
+              key={project.id}
+              label={project.name}
+              max={WEEK_DAYS}
+              step={0.5}
+              value={week[project.id] ?? 0}
+              readout={(value) => `${value}d`}
+              onChange={(value) => onChange({ ...week, [project.id]: value })}
+            />
+          ))}
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <span className={over ? 'text-(--td-danger)' : muted}>
+              {over ? `${dayText(total - WEEK_DAYS)} over the week` : `${dayText(WEEK_DAYS - total)} free`}
+            </span>
+            <Button variant="ghost" size="sm" disabled={total === 0} onClick={() => onChange({})}>
+              Clear
+            </Button>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+export function ResourcePlanner() {
+  const [plan, setPlan] = React.useState(PLAN)
+  const [focus, setFocus] = React.useState<ProjectId | null>(null)
+  const weeks = Object.values(plan).flat()
+  const planned = weeks.reduce((sum, week) => sum + days(week), 0)
+  const capacity = PEOPLE.length * WEEKS.length * WEEK_DAYS
+  const overbooked = weeks.filter((week) => days(week) > WEEK_DAYS).length
+  const columns = { gridTemplateColumns: `minmax(9rem,1.4fr) repeat(${WEEKS.length}, minmax(4.25rem,1fr)) 3.5rem` }
+
+  return (
+    <MiniApp
+      icon={<CalendarBlank size={16} />}
+      title="Resource planner"
+      note="Product team, six weeks"
+      actions={
+        overbooked > 0 ? (
+          <span className="flex items-center gap-1.5 text-(--td-danger)">
+            <Warning size={14} />
+            {overbooked} {overbooked === 1 ? 'week' : 'weeks'} overbooked
+          </span>
+        ) : (
+          <span className={`flex items-center gap-1.5 ${muted}`}>
+            <Check size={14} className="text-(--td-success)" />
+            Nobody is overbooked
+          </span>
+        )
+      }
+    >
+      <div className="grid @4xl:grid-cols-[minmax(0,1fr)_17rem]">
+        <div className="min-w-0 overflow-x-auto p-4">
+          <div className="min-w-[40rem]">
+            <div className={`grid items-center gap-1 pb-2 ${faint}`} style={columns}>
+              <span>{Math.round((planned / capacity) * 100)}% of the team's time is planned</span>
+              {WEEKS.map((week) => (
+                <span key={week} className="px-1.5">
+                  {week}
+                </span>
+              ))}
+              <span className="text-right">Load</span>
+            </div>
+            {PEOPLE.map((person) => {
+              const row = plan[person.id]
+              const load = row.reduce((sum, week) => sum + days(week), 0) / (WEEKS.length * WEEK_DAYS)
+              return (
+                <div key={person.id} className={`grid items-center gap-1 border-t ${line} py-1.5`} style={columns}>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Avatar fallback={initials(person.name)} size="sm" className="size-7! text-[0.625rem]!" />
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{person.name}</span>
+                      <span className={`block truncate ${faint}`}>{person.role}</span>
+                    </span>
+                  </span>
+                  {row.map((week, i) => (
+                    <WeekCell
+                      key={WEEKS[i]}
+                      week={week}
+                      focus={focus}
+                      label={`${person.name}, week of ${WEEKS[i]}`}
+                      onChange={(next) =>
+                        setPlan((before) => ({
+                          ...before,
+                          [person.id]: before[person.id].map((old, at) => (at === i ? next : old)),
+                        }))
+                      }
+                    />
+                  ))}
+                  <span className={`text-right tabular-nums ${load > 1 ? 'text-(--td-danger)' : muted}`}>
+                    {Math.round(load * 100)}%
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className={`flex flex-col gap-1 border-t ${line} p-3 @4xl:border-t-0 @4xl:border-l`}>
+          <span className={`px-2 py-1 ${muted}`}>Projects, against their budget</span>
+          {PROJECTS.map((project) => {
+            const used = weeks.reduce((sum, week) => sum + (week[project.id] ?? 0), 0)
+            const over = used > project.budget
+            return (
+              <button
+                key={project.id}
+                type="button"
+                aria-pressed={focus === project.id}
+                onClick={() => setFocus(focus === project.id ? null : project.id)}
+                className="flex cursor-pointer flex-col gap-1.5 rounded-[min(var(--td-corner),0.5rem)] border-0 bg-transparent px-2 py-2 text-left text-(length:--td-small) text-(--td-text) outline-none hover:bg-(--td-text)/5 focus-visible:ring-2 focus-visible:ring-(--td-accent) aria-pressed:bg-(--td-text)/7"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="size-2 shrink-0 rounded-full" style={{ background: project.color }} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
+                  <span className={`tabular-nums ${over ? 'text-(--td-danger)' : muted}`}>
+                    {used} / {project.budget}d
+                  </span>
+                </span>
+                <Progress value={used} max={project.budget} />
+              </button>
+            )
+          })}
+          <p className={`m-0 px-2 pt-1 leading-relaxed ${faint}`}>
+            Press a week to change it. Press a project to see only its days.
+          </p>
+        </div>
+      </div>
+    </MiniApp>
+  )
+}
+
+/* ── Kanban: cards dragged between columns, added in place, kept under a limit ── */
+
+const COLUMNS = [
+  { id: 'todo', label: 'To do' },
+  { id: 'doing', label: 'In progress', limit: 3 },
+  { id: 'review', label: 'In review', limit: 2 },
+  { id: 'done', label: 'Done' },
+] as const
+type ColumnId = (typeof COLUMNS)[number]['id']
+
+const Kind = { Feature: 'Feature', Bug: 'Bug', Chore: 'Chore' } as const
+type Kind = (typeof Kind)[keyof typeof Kind]
+const KIND_BADGE = { Feature: 'secondary', Bug: 'destructive', Chore: 'outline' } as const
+
+interface Task {
+  id: string
+  title: string
+  kind: Kind
+  owner: string
+  points: number
+  column: ColumnId
+}
+
+const OWNERS = ['Kim Ito', 'Sam Rivera', 'Ada Park']
+const TASKS: Task[] = [
+  { id: 't1', title: 'Invoice export misses credit notes', kind: Kind.Bug, owner: 'Ada Park', points: 2, column: 'todo' },
+  { id: 't2', title: 'Seat picker on the upgrade page', kind: Kind.Feature, owner: 'Sam Rivera', points: 5, column: 'todo' },
+  { id: 't3', title: 'Move the job queue to the new region', kind: Kind.Chore, owner: 'Ada Park', points: 3, column: 'todo' },
+  { id: 't4', title: 'Empty states for the reports page', kind: Kind.Feature, owner: 'Kim Ito', points: 2, column: 'todo' },
+  { id: 't5', title: 'Saved filters on the leads table', kind: Kind.Feature, owner: 'Sam Rivera', points: 5, column: 'doing' },
+  { id: 't6', title: 'Sign-in loop behind a proxy', kind: Kind.Bug, owner: 'Ada Park', points: 3, column: 'doing' },
+  { id: 't7', title: 'New onboarding checklist', kind: Kind.Feature, owner: 'Kim Ito', points: 3, column: 'doing' },
+  { id: 't8', title: 'Rate limits on the public API', kind: Kind.Chore, owner: 'Ada Park', points: 3, column: 'review' },
+  { id: 't9', title: 'Dark mode for emails', kind: Kind.Feature, owner: 'Kim Ito', points: 2, column: 'done' },
+  { id: 't10', title: 'Upgrade the charting library', kind: Kind.Chore, owner: 'Sam Rivera', points: 1, column: 'done' },
+]
+
+/** Where a dragged card would land: in a column, before a card or at its end. */
+interface Slot {
+  column: ColumnId
+  before: string | null
+}
+
+function DropLine() {
+  return <div aria-hidden className="h-0.5 rounded-full bg-(--td-accent)" />
+}
+
+export function KanbanBoard() {
+  const [tasks, setTasks] = React.useState(TASKS)
+  const [owners, setOwners] = React.useState<ReadonlySet<string>>(new Set())
+  const [dragging, setDragging] = React.useState<string | null>(null)
+  const [slot, setSlot] = React.useState<Slot | null>(null)
+  const [adding, setAdding] = React.useState<ColumnId | null>(null)
+  const [draft, setDraft] = React.useState('')
+  const nextId = React.useRef(TASKS.length + 1)
+
+  const move = (id: string, to: Slot) =>
+    setTasks((before) => {
+      const task = before.find((candidate) => candidate.id === id)
+      if (!task || to.before === id) return before
+      const rest = before.filter((candidate) => candidate.id !== id)
+      const moved = { ...task, column: to.column }
+      const at = to.before === null ? -1 : rest.findIndex((candidate) => candidate.id === to.before)
+      if (at === -1) return [...rest, moved]
+      return [...rest.slice(0, at), moved, ...rest.slice(at)]
+    })
+  const drop = () => {
+    if (dragging && slot) move(dragging, slot)
+    setDragging(null)
+    setSlot(null)
+  }
+  const add = (column: ColumnId) => {
+    const title = draft.trim()
+    if (title) {
+      const id = `t${nextId.current++}`
+      setTasks((before) => [...before, { id, title, kind: Kind.Feature, owner: OWNERS[0], points: 1, column }])
+    }
+    setDraft('')
+    if (!title) setAdding(null)
+  }
+  const shown = (task: Task) => owners.size === 0 || owners.has(task.owner)
+  const open = tasks.filter((task) => task.column !== 'done')
+
+  return (
+    <MiniApp
+      icon={<Flag size={16} />}
+      title="Sprint board"
+      note={`${open.reduce((sum, task) => sum + task.points, 0)} points open`}
+      actions={
+        <div role="group" aria-label="Show only" className="flex items-center gap-1">
+          {OWNERS.map((owner) => {
+            const on = owners.has(owner)
+            return (
+              <button
+                key={owner}
+                type="button"
+                aria-pressed={on}
+                title={owner}
+                aria-label={`Only ${owner}`}
+                onClick={() =>
+                  setOwners((before) => {
+                    const next = new Set(before)
+                    if (on) next.delete(owner)
+                    else next.add(owner)
+                    return next
+                  })
+                }
+                className={cn(
+                  'cursor-pointer rounded-full border-0 bg-transparent p-0.5 outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-(--td-accent)',
+                  on && 'ring-[1.5px] ring-(--td-text)',
+                  owners.size > 0 && !on && 'opacity-45 hover:opacity-100',
+                )}
+              >
+                <Avatar fallback={initials(owner)} size="sm" className="size-6! text-[0.625rem]!" />
+              </button>
+            )
+          })}
+        </div>
+      }
+      className="h-[40rem]"
+    >
+      <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto p-3">
+        {COLUMNS.map((column) => {
+          const cards = tasks.filter((task) => task.column === column.id)
+          const limit = 'limit' in column ? column.limit : undefined
+          const over = limit !== undefined && cards.length > limit
+          const target = slot?.column === column.id && dragging !== null
+          return (
+            <div
+              key={column.id}
+              onDragOver={(e) => {
+                if (!dragging) return
+                e.preventDefault()
+                // Over the column but no card: the end of it.
+                if (e.target === e.currentTarget || !(e.target as HTMLElement).closest('[data-card]')) {
+                  if (slot?.column !== column.id || slot.before !== null) setSlot({ column: column.id, before: null })
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                drop()
+              }}
+              className={cn(
+                'flex min-w-52 flex-1 basis-0 flex-col rounded-[min(var(--td-corner),0.75rem)] bg-(--td-text)/4 transition-colors',
+                target && 'bg-(--td-text)/7',
+              )}
+            >
+              <div className="flex h-10 shrink-0 items-center gap-2 px-3">
+                <span className="font-medium">{column.label}</span>
+                <span className={`tabular-nums ${over ? 'font-medium text-(--td-warning)' : faint}`}>
+                  {cards.length}
+                  {limit !== undefined && ` / ${limit}`}
+                </span>
+                {over && <Warning size={13} className="text-(--td-warning)" />}
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7!"
-                  disabled={member.role === Role.Owner}
-                  aria-label={`Actions for ${member.name}`}
-                />
-              }
-            >
-              <DotsThree size={16} weight="bold" />
-            </MenuTrigger>
-            <MenuContent align="end">
-              {member.pending && <MenuItem>Send the invitation again</MenuItem>}
-              <MenuItem
-                tone="danger"
-                icon={<Trash size={14} />}
-                onClick={() => setMembers((before) => before.filter((other) => other.email !== member.email))}
-              >
-                Remove
-              </MenuItem>
-            </MenuContent>
-          </Menu>
-        </div>
-      ))}
-    </>
-  )
-}
-
-const SECTIONS = [
-  { id: 'general', label: 'General', note: 'What the workspace is called and where it lives.', icon: <GearSix /> },
-  { id: 'members', label: 'Members', note: 'Who can open the workspace, and what they can change.', icon: <Users /> },
-  { id: 'notifications', label: 'Notifications', note: 'What reaches your inbox, and how often.', icon: <Bell /> },
-  { id: 'security', label: 'Security', note: 'How people sign in.', icon: <Lock /> },
-] as const
-type SectionId = (typeof SECTIONS)[number]['id']
-
-export function SettingsScreen() {
-  const [section, setSection] = React.useState<SectionId>('general')
-  const [saved, setSaved] = React.useState<Settings>(SETTINGS)
-  const [draft, setDraft] = React.useState<Settings>(SETTINGS)
-  const [justSaved, setJustSaved] = React.useState(false)
-  const set: Set = (key, value) => {
-    setDraft((before) => ({ ...before, [key]: value }))
-    setJustSaved(false)
-  }
-  const dirty = (Object.keys(draft) as (keyof Settings)[]).some((key) => draft[key] !== saved[key])
-  const nameError = draft.name.trim() === '' ? 'A workspace needs a name.' : undefined
-  const open = SECTIONS.find((candidate) => candidate.id === section) ?? SECTIONS[0]
-
-  return (
-    <Window>
-      <Shell>
-        <Shell.Sidebar>
-          <Shell.SidebarHeader>
-            <GearSix size={16} />
-            Settings
-          </Shell.SidebarHeader>
-          <Nav aria-label="Settings">
-            <Nav.List>
-              <Nav.Section>Workspace</Nav.Section>
-              {SECTIONS.map((item) => (
-                <Nav.Item
-                  key={item.id}
-                  value={item.id}
-                  icon={item.icon}
-                  active={item.id === section}
-                  onClick={() => setSection(item.id)}
+                  className="ml-auto size-6!"
+                  aria-label={`Add a card to ${column.label}`}
+                  onClick={() => {
+                    setAdding(column.id)
+                    setDraft('')
+                  }}
                 >
-                  {item.label}
-                </Nav.Item>
-              ))}
-              <Nav.Item value="billing" icon={<Wallet />} disabled>
-                Billing
-              </Nav.Item>
-            </Nav.List>
-          </Nav>
-        </Shell.Sidebar>
-        <Shell.Viewport>
-          <Shell.Page>
-            <Shell.Header>
-              <strong className="min-w-0 flex-1 truncate">{open.label}</strong>
-              {justSaved && !dirty && (
-                <span className={`flex items-center gap-1.5 ${muted}`}>
-                  <CheckCircle size={15} weight="fill" className="text-(--td-success)" />
-                  Saved
-                </span>
-              )}
-              {dirty && (
-                <>
-                  <span className={`flex items-center gap-1.5 ${muted}`}>
-                    <Warning size={14} className="text-(--td-warning)" />
-                    Unsaved changes
-                  </span>
-                  <Button variant="ghost" size="sm" onClick={() => setDraft(saved)}>
-                    Discard
-                  </Button>
-                  <Button
-                    size="sm"
-                    disabled={nameError !== undefined}
-                    onClick={() => {
-                      setSaved(draft)
-                      setJustSaved(true)
+                  <Plus size={13} />
+                </Button>
+              </div>
+
+              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
+                {cards.filter(shown).map((task) => (
+                  <React.Fragment key={task.id}>
+                    {target && slot.before === task.id && dragging !== task.id && <DropLine />}
+                    <article
+                      data-card=""
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.effectAllowed = 'move'
+                        e.dataTransfer.setData('text/plain', task.id)
+                        setDragging(task.id)
+                      }}
+                      onDragEnd={() => {
+                        setDragging(null)
+                        setSlot(null)
+                      }}
+                      onDragOver={(e) => {
+                        if (!dragging) return
+                        e.preventDefault()
+                        const box = e.currentTarget.getBoundingClientRect()
+                        const after = e.clientY > box.top + box.height / 2
+                        const visible = cards.filter(shown)
+                        const next = visible[visible.indexOf(task) + 1]
+                        const before = after ? (next?.id ?? null) : task.id
+                        if (slot?.column !== column.id || slot.before !== before) setSlot({ column: column.id, before })
+                      }}
+                      className={cn(
+                        'group/card flex cursor-grab flex-col gap-2.5 rounded-[min(var(--td-corner),0.625rem)] bg-(--td-surface) p-3 shadow-[0_1px_2px_rgb(0_0_0/0.06)] ring-1 ring-(--td-text-muted)/15 transition-opacity active:cursor-grabbing',
+                        dragging === task.id && 'opacity-35',
+                      )}
+                    >
+                      <div className="flex items-start gap-2">
+                        <span className={cn('min-w-0 flex-1 leading-snug', column.id === 'done' && `${muted} line-through`)}>
+                          {task.title}
+                        </span>
+                        <Menu>
+                          <MenuTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="-mt-1 -mr-1 size-6! opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 data-popup-open:opacity-100 [@media(hover:none)]:opacity-100"
+                                aria-label={`Actions for ${task.title}`}
+                              />
+                            }
+                          >
+                            <DotsThree size={15} weight="bold" />
+                          </MenuTrigger>
+                          <MenuContent align="end">
+                            <MenuGroup label="Move to">
+                              {COLUMNS.filter((other) => other.id !== column.id).map((other) => (
+                                <MenuItem key={other.id} onClick={() => move(task.id, { column: other.id, before: null })}>
+                                  {other.label}
+                                </MenuItem>
+                              ))}
+                            </MenuGroup>
+                            <MenuGroup label="Assign to">
+                              {OWNERS.filter((owner) => owner !== task.owner).map((owner) => (
+                                <MenuItem
+                                  key={owner}
+                                  onClick={() =>
+                                    setTasks((before) =>
+                                      before.map((other) => (other.id === task.id ? { ...other, owner } : other)),
+                                    )
+                                  }
+                                >
+                                  {owner}
+                                </MenuItem>
+                              ))}
+                            </MenuGroup>
+                            <MenuSeparator />
+                            <MenuItem
+                              tone="danger"
+                              icon={<Trash size={14} />}
+                              onClick={() => setTasks((before) => before.filter((other) => other.id !== task.id))}
+                            >
+                              Delete
+                            </MenuItem>
+                          </MenuContent>
+                        </Menu>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={KIND_BADGE[task.kind]}>{task.kind}</Badge>
+                        <span className={`ml-auto tabular-nums ${faint}`}>{task.points} pt</span>
+                        <Avatar fallback={initials(task.owner)} size="sm" className="size-5! text-[0.5625rem]!" />
+                      </div>
+                    </article>
+                  </React.Fragment>
+                ))}
+                {target && slot.before === null && <DropLine />}
+                {adding === column.id && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      add(column.id)
                     }}
                   >
-                    Save
-                  </Button>
-                </>
-              )}
-            </Shell.Header>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <div className="mx-auto max-w-2xl px-6 py-6">
-                <h2 className="m-0 font-(family-name:--td-heading-font) text-(length:--td-h3) leading-tight font-(--td-heading-weight)">
-                  {open.label}
-                </h2>
-                <p className={`mt-1 mb-2 ${muted}`}>{open.note}</p>
-                {section === 'general' && <General draft={draft} set={set} nameError={nameError} />}
-                {section === 'members' && <Members />}
-                {section === 'notifications' && <Notifications draft={draft} set={set} />}
-                {section === 'security' && <Security draft={draft} set={set} />}
+                    <Input
+                      autoFocus
+                      aria-label={`New card in ${column.label}`}
+                      placeholder="What needs doing? Enter adds it"
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      onBlur={() => {
+                        add(column.id)
+                        setAdding(null)
+                      }}
+                      onKeyDown={(e) => e.key === 'Escape' && setAdding(null)}
+                      className="w-full"
+                    />
+                  </form>
+                )}
+                {cards.length === 0 && adding !== column.id && !target && (
+                  <span className={`px-1 py-2 ${faint}`}>Nothing here. Drag a card in.</span>
+                )}
               </div>
             </div>
-          </Shell.Page>
-        </Shell.Viewport>
-      </Shell>
-    </Window>
-  )
-}
-
-/* ── Upgrade: steps on the left, the order adding up on the right ── */
-
-const PLANS = [
-  { id: 'team', name: 'Team', price: 12, blurb: 'For one team working in the open.', has: ['Shared views', 'Comments and mentions', '90 days of history'] },
-  { id: 'business', name: 'Business', price: 24, blurb: 'For a company with rules to keep.', has: ['Roles and permissions', 'Audit log', 'Single sign-on'] },
-] as const
-type PlanId = (typeof PLANS)[number]['id']
-const STEPS = ['Plan', 'Details', 'Review'] as const
-const YEARLY_OFF = 0.2
-
-function Stepper({ step }: { step: number }) {
-  return (
-    <ol className="m-0 flex list-none items-center gap-2 p-0">
-      {STEPS.map((label, i) => (
-        <li key={label} className="flex items-center gap-2" aria-current={i === step ? 'step' : undefined}>
-          {i > 0 && <span className={`h-px w-6 ${i <= step ? 'bg-(--td-text)' : 'bg-(--td-text-muted)/30'}`} />}
-          <span
-            className={cn(
-              'grid size-5 place-items-center rounded-full text-[0.6875rem] font-medium tabular-nums',
-              i < step && 'bg-(--td-text) text-(--td-bg)',
-              i === step && 'ring-[1.5px] ring-(--td-text)',
-              i > step && `ring-1 ring-(--td-text-muted)/40 ${faint}`,
-            )}
-          >
-            {i < step ? <Check size={11} weight="bold" /> : i + 1}
-          </span>
-          <span className={i === step ? 'font-medium' : muted}>{label}</span>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-export function UpgradeScreen() {
-  const [step, setStep] = React.useState(0)
-  const [plan, setPlan] = React.useState<PlanId>('team')
-  const [seats, setSeats] = React.useState(8)
-  const [billing, setBilling] = React.useState('yearly')
-  const [company, setCompany] = React.useState('Acme Oy')
-  const [email, setEmail] = React.useState('')
-  const [touched, setTouched] = React.useState(false)
-  const [agreed, setAgreed] = React.useState(false)
-  const [done, setDone] = React.useState(false)
-
-  const chosen = PLANS.find((candidate) => candidate.id === plan) ?? PLANS[0]
-  const yearly = billing === 'yearly'
-  const list = chosen.price * seats
-  const off = yearly ? list * YEARLY_OFF : 0
-  const monthly = list - off
-  const emailError = /^\S+@\S+\.\S+$/.test(email) ? undefined : 'Enter the address invoices go to.'
-  const blocked = (step === 1 && emailError !== undefined) || (step === 2 && !agreed)
-  const money = (amount: number) => `€${amount.toFixed(0)}`
-
-  if (done) {
-    return (
-      <Window className="grid place-items-center bg-(--td-bg) text-(length:--td-small)">
-        <Empty
-          icon={<CheckCircle size={36} weight="fill" className="text-(--td-success)" />}
-          title={`${chosen.name} is yours`}
-          description={`${seats} seats, ${money(monthly)} a month. A receipt is on its way to ${email}.`}
-        >
-          <Button
-            variant="outline"
-            onClick={() => {
-              setDone(false)
-              setStep(0)
-              setAgreed(false)
-            }}
-          >
-            Start over
-          </Button>
-        </Empty>
-      </Window>
-    )
-  }
-
-  return (
-    <Window className="flex bg-(--td-bg) text-(length:--td-small) text-(--td-text)">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className={`flex h-12 shrink-0 items-center justify-between gap-4 border-b ${line} px-6`}>
-          <strong>Upgrade the workspace</strong>
-          <Stepper step={step} />
-        </header>
-
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex max-w-xl flex-col gap-5 px-6 py-7">
-            {step === 0 && (
-              <>
-                <div role="radiogroup" aria-label="Plan" className="grid gap-3 @2xl:grid-cols-2">
-                  {PLANS.map((candidate) => {
-                    const on = candidate.id === plan
-                    return (
-                      <button
-                        key={candidate.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => setPlan(candidate.id)}
-                        className={cn(
-                          'flex cursor-pointer flex-col gap-3 rounded-[min(var(--td-corner),0.875rem)] border-0 bg-transparent p-4 text-left text-(length:--td-small) text-(--td-text) outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-(--td-accent)',
-                          on
-                            ? 'bg-(--td-text)/4 ring-[1.5px] ring-(--td-text)'
-                            : 'ring-1 ring-(--td-text-muted)/30 hover:ring-(--td-text-muted)/60',
-                        )}
-                      >
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="font-(family-name:--td-heading-font) text-(length:--td-body) font-(--td-heading-weight)">
-                            {candidate.name}
-                          </span>
-                          <span
-                            className={cn(
-                              'grid size-4 place-items-center rounded-full',
-                              on ? 'bg-(--td-text) text-(--td-bg)' : 'ring-1 ring-(--td-text-muted)/50',
-                            )}
-                          >
-                            {on && <Check size={10} weight="bold" />}
-                          </span>
-                        </span>
-                        <span>
-                          <span className="font-(family-name:--td-heading-font) text-(length:--td-h3) font-(--td-heading-weight) tabular-nums">
-                            €{candidate.price}
-                          </span>{' '}
-                          <span className={muted}>a seat, monthly</span>
-                        </span>
-                        <span className={muted}>{candidate.blurb}</span>
-                        <span className="flex flex-col gap-1.5">
-                          {candidate.has.map((feature) => (
-                            <span key={feature} className="flex items-center gap-2">
-                              <Check size={12} weight="bold" className="text-(--td-success)" />
-                              {feature}
-                            </span>
-                          ))}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-                <Slider label="Seats" min={1} max={50} value={seats} readout={(n) => `${n}`} onChange={setSeats} />
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="font-medium">Billing</div>
-                    <div className={muted}>Paying for the year takes 20% off.</div>
-                  </div>
-                  <ToggleGroup
-                    type="single"
-                    value={billing}
-                    onValueChange={(value) => typeof value === 'string' && value && setBilling(value)}
-                  >
-                    <ToggleGroupItem value="monthly">Monthly</ToggleGroupItem>
-                    <ToggleGroupItem value="yearly">Yearly</ToggleGroupItem>
-                  </ToggleGroup>
-                </div>
-              </>
-            )}
-            {step === 1 && (
-              <>
-                <Field label="Company">
-                  <Input value={company} onChange={(e) => setCompany(e.target.value)} />
-                </Field>
-                <Field label="Billing email" error={touched ? emailError : undefined}>
-                  <Input
-                    type="email"
-                    placeholder="finance@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    onBlur={() => setTouched(true)}
-                  />
-                </Field>
-                <div className="grid gap-4 @2xl:grid-cols-2">
-                  <Field label="Country">
-                    <Select
-                      defaultValue="fi"
-                      options={[
-                        { value: 'fi', label: 'Finland' },
-                        { value: 'se', label: 'Sweden' },
-                        { value: 'de', label: 'Germany' },
-                      ]}
-                    />
-                  </Field>
-                  <Field label="Purchase order" description="Optional. Printed on the invoice.">
-                    <Input placeholder="PO-0000" />
-                  </Field>
-                </div>
-              </>
-            )}
-            {step === 2 && (
-              <>
-                <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2.5">
-                  {(
-                    [
-                      ['Plan', `${chosen.name}, ${seats} seats`],
-                      ['Billed', yearly ? 'Yearly' : 'Monthly'],
-                      ['Company', company],
-                      ['Invoices to', email],
-                    ] as const
-                  ).map(([label, value]) => (
-                    <React.Fragment key={label}>
-                      <dt className={muted}>{label}</dt>
-                      <dd className="m-0">{value}</dd>
-                    </React.Fragment>
-                  ))}
-                </dl>
-                <Separator />
-                <Checkbox label="I can buy this for my company" checked={agreed} onChange={setAgreed} />
-              </>
-            )}
-          </div>
-        </div>
-
-        <footer className={`flex shrink-0 items-center justify-between border-t ${line} px-6 py-3`}>
-          <Button variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
-            Back
-          </Button>
-          <Button
-            disabled={blocked}
-            onClick={() => {
-              if (step === STEPS.length - 1) setDone(true)
-              else setStep(step + 1)
-            }}
-          >
-            {step === STEPS.length - 1 ? `Pay ${money(yearly ? monthly * 12 : monthly)}` : 'Continue'}
-          </Button>
-        </footer>
+          )
+        })}
       </div>
-
-      <aside className={`hidden w-72 shrink-0 flex-col gap-4 border-l ${line} bg-(--td-text)/4 p-6 @3xl:flex`}>
-        <span className={muted}>Your order</span>
-        <div>
-          <div className="font-(family-name:--td-heading-font) text-(length:--td-body) font-(--td-heading-weight)">
-            {chosen.name}
-          </div>
-          <div className={muted}>{chosen.blurb}</div>
-        </div>
-        <Separator />
-        <dl className="m-0 grid grid-cols-[1fr_auto] gap-y-2 tabular-nums">
-          <dt className={muted}>
-            {seats} seats × €{chosen.price}
-          </dt>
-          <dd className="m-0 text-right">{money(list)}</dd>
-          {yearly && (
-            <>
-              <dt className={muted}>Yearly, 20% off</dt>
-              <dd className="m-0 text-right text-(--td-success)">−{money(off)}</dd>
-            </>
-          )}
-        </dl>
-        <Separator />
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="font-medium">A month</span>
-          <span className="font-(family-name:--td-heading-font) text-(length:--td-h2) leading-none font-(--td-heading-weight) tabular-nums">
-            {money(monthly)}
-          </span>
-        </div>
-        <span className={faint}>
-          {yearly ? `${money(monthly * 12)} billed once a year.` : 'Billed every month. Cancel any time.'}
-        </span>
-      </aside>
-    </Window>
+    </MiniApp>
   )
 }

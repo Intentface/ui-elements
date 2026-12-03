@@ -86,6 +86,7 @@ export function Segmented<T extends string>({
   onChange,
   className,
   label,
+  fit,
 }: {
   value: T
   options: readonly SegmentOption<T>[]
@@ -93,9 +94,11 @@ export function Segmented<T extends string>({
   size?: 'sm' | 'md'
   className?: string
   label?: string
+  /** Fill the row, and squeeze the choices before one hangs over its edge. */
+  fit?: boolean
 }) {
   return (
-    <div role="group" aria-label={label} className={cn('inline-flex shrink-0', className)}>
+    <div role="group" aria-label={label} className={cn('inline-flex', fit ? 'w-full min-w-0' : 'shrink-0', className)}>
       <ToggleGroup
         type="single"
         value={value}
@@ -110,7 +113,7 @@ export function Segmented<T extends string>({
             value={option.value}
             title={option.title}
             aria-label={typeof option.label === 'string' ? undefined : option.title}
-            className="flex-1 gap-1.5"
+            className={cn('flex-1 gap-1.5', fit && 'min-w-0 overflow-hidden px-1.5!')}
           >
             {option.label}
           </ToggleGroupItem>

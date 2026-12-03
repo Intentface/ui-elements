@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ArrowClockwise, BracketsCurly, Check, Copy, SidebarSimple } from '@phosphor-icons/react'
+import { ArrowClockwise, BracketsCurly, Check, Copy } from '@phosphor-icons/react'
 import {
   Dialog,
   DialogContent,
@@ -401,30 +401,13 @@ const WIDE: ReadonlySet<string> = new Set([
 const COLUMN_MIN = 340
 const COLUMN_GAP = 14
 
-/** How many columns of at least `min` pixels fit in an element, as it resizes. */
-function useColumnCount(ref: React.RefObject<HTMLElement | null>, min: number): number {
-  const [count, setCount] = React.useState(1)
-  React.useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const observer = new ResizeObserver(([entry]) => {
-      const fit = Math.floor((entry.contentRect.width + COLUMN_GAP) / (min + COLUMN_GAP))
-      setCount(Math.max(1, fit))
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [ref, min])
-  return count
-}
-
 /**
- * How tall each tile last stood, kept between visits. Columns are dealt from
- * it, so they come out near the same length; a tile never seen counts as
- * `UNSEEN`. Heights shift with the theme, but as weights they hold.
+ * How tall each tile last stood, kept between visits: a tile that has not
+ * mounted yet holds that much room, so the page barely moves as it does.
  */
 const HEIGHTS_KEY = 'pg.tileHeights'
-const UNSEEN = 240
-const heights: Map<string, number> = (() => {
+const UNSEEN = 200
+const remembered: Map<string, number> = (() => {
   try {
     return new Map(Object.entries(JSON.parse(window.localStorage.getItem(HEIGHTS_KEY) ?? '{}')))
   } catch {
@@ -433,28 +416,17 @@ const heights: Map<string, number> = (() => {
 })()
 function saveHeights() {
   try {
-    window.localStorage.setItem(HEIGHTS_KEY, JSON.stringify(Object.fromEntries(heights)))
+    window.localStorage.setItem(HEIGHTS_KEY, JSON.stringify(Object.fromEntries(remembered)))
   } catch {
-    // Not remembered: the next visit deals by turn.
+    // Not remembered: unseen tiles wait at a guess.
   }
-}
-
-/** Each tile to the shortest column so far: reading order, even lengths. */
-function deal(keys: readonly string[], count: number): string[][] {
-  const columns = Array.from({ length: count }, () => ({ keys: [] as string[], height: 0 }))
-  for (const key of keys) {
-    const shortest = columns.reduce((a, b) => (b.height < a.height ? b : a))
-    shortest.keys.push(key)
-    shortest.height += heights.get(key) ?? UNSEEN
-  }
-  return columns.map((column) => column.keys)
 }
 
 /**
- * Tiles in columns, each as tall as what it holds. A column is its own
- * stack, so a tile that grows (it mounts, it replays) moves only what is
- * under it, where CSS columns would rebalance the whole page. The deal is
- * made once per set of tiles and column count: measuring never moves a tile.
+ * Tiles in columns, each as tall as what it holds, every one placed in the
+ * shortest column so far from its measured height. The tiles are siblings in
+ * one box and only their position changes, so a tile that grows (it mounts,
+ * it replays) never remounts another, and nothing above it moves.
  */
 function Masonry<T>({
   items,
@@ -465,70 +437,96 @@ function Masonry<T>({
   items: readonly T[]
   min: number
   itemKey: (item: T) => string
-  children: (item: T) => React.ReactNode
+  children: (item: T, room: number) => React.ReactNode
 }) {
   const ref = React.useRef<HTMLDivElement>(null)
-  const count = Math.min(useColumnCount(ref, min), Math.max(1, items.length))
-  const keys = items.map(itemKey).join('\n')
-  const columns = React.useMemo(() => deal(keys.split('\n'), count), [keys, count])
-  const byKey = new Map(items.map((item) => [itemKey(item), item]))
+  const [width, setWidth] = React.useState(0)
+  const [sizes, setSizes] = React.useState<Record<string, number>>({})
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    // A tile still waiting to mount has only its placeholder's height.
-    const observer = new ResizeObserver((entries) => {
-      for (const { target, contentRect } of entries) {
-        const key = (target as HTMLElement).dataset.tile
-        if (key && target.childElementCount > 0) heights.set(key, Math.round(contentRect.height))
-      }
-    })
-    for (const tile of el.querySelectorAll('[data-tile]')) observer.observe(tile)
+    setWidth(el.clientWidth)
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  // One observer for every tile; each joins and leaves through its ref.
+  const [tiles] = React.useState(
+    () =>
+      new ResizeObserver((entries) => {
+        const seen: Record<string, number> = {}
+        for (const entry of entries) {
+          const key = (entry.target as HTMLElement).dataset.tile
+          if (!key) continue
+          seen[key] = Math.round(entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height)
+          // Only a mounted tile's height is worth remembering.
+          if (entry.target.querySelector('article')) remembered.set(key, seen[key])
+        }
+        setSizes((before) =>
+          Object.keys(seen).some((key) => before[key] !== seen[key]) ? { ...before, ...seen } : before,
+        )
+      }),
+  )
+  React.useEffect(() => {
     return () => {
-      observer.disconnect()
+      tiles.disconnect()
       saveHeights()
     }
-  }, [columns])
+  }, [tiles])
+  const watch = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el) return
+      tiles.observe(el)
+      return () => tiles.unobserve(el)
+    },
+    [tiles],
+  )
+
+  const count = Math.max(1, Math.min(Math.floor((width + COLUMN_GAP) / (min + COLUMN_GAP)), items.length))
+  const columnWidth = (width - COLUMN_GAP * (count - 1)) / count
+  const tops = Array.from({ length: count }, () => 0)
+  const placed = items.map((item) => {
+    const key = itemKey(item)
+    const room = remembered.get(key) ?? UNSEEN
+    const column = tops.indexOf(Math.min(...tops))
+    const top = tops[column]
+    tops[column] += (sizes[key] ?? room) + COLUMN_GAP
+    return { item, key, room, top, left: column * (columnWidth + COLUMN_GAP) }
+  })
 
   return (
-    <div ref={ref} className="flex items-start" style={{ gap: COLUMN_GAP }}>
-      {columns.map((column, i) => (
-        <div key={i} className="flex min-w-0 flex-1 flex-col" style={{ gap: COLUMN_GAP }}>
-          {column.map((key) => {
-            const item = byKey.get(key)
-            return item === undefined ? null : (
-              <div key={key} data-tile={key}>
-                {children(item)}
-              </div>
-            )
-          })}
-        </div>
-      ))}
+    <div ref={ref} className="relative" style={{ height: Math.max(0, Math.max(...tops) - COLUMN_GAP) }}>
+      {width > 0 &&
+        placed.map(({ item, key, room, top, left }) => (
+          <div
+            key={key}
+            ref={watch}
+            data-tile={key}
+            className="absolute top-0 left-0"
+            style={{ width: columnWidth, transform: `translate(${left}px, ${top}px)` }}
+          >
+            {children(item, room)}
+          </div>
+        ))}
     </div>
   )
-}
-
-const INDEX_KEY = 'pg.index'
-
-function savedIndexOpen(): boolean {
-  try {
-    return window.localStorage.getItem(INDEX_KEY) === 'open'
-  } catch {
-    return false
-  }
 }
 
 export function ComponentList({
   mode,
   width,
   scope = 'genui',
+  indexOpen,
 }: {
   mode: PreviewMode
   width: number | null
   scope?: ComponentScope
+  /** The index is open; its button stands in the row above the gallery. */
+  indexOpen: boolean
 }) {
   const [query, setQuery] = React.useState('')
-  const [indexOpen, setIndexOpen] = React.useState(savedIndexOpen)
   const [detail, setDetail] = React.useState<CatalogType | null>(null)
   const needle = query.trim().toLowerCase()
   const entries = ENTRIES[scope]
@@ -539,18 +537,8 @@ export function ComponentList({
   // Side by side, a tile holds two surfaces, so it takes twice the room.
   const columnMin = mode === 'split' ? COLUMN_MIN * 2 : COLUMN_MIN
 
-  const toggleIndex = () => {
-    const next = !indexOpen
-    setIndexOpen(next)
-    try {
-      window.localStorage.setItem(INDEX_KEY, next ? 'open' : 'closed')
-    } catch {
-      // Not remembered; still applied.
-    }
-  }
-
-  const tile = (entry: Entry) => (
-    <LazyMount id={entryId(entry)}>
+  const tile = (entry: Entry, room?: number) => (
+    <LazyMount id={entryId(entry)} minHeight={room}>
       {entry.specimen ? (
         <SpecimenArticle name={entry.name} mode={mode} />
       ) : (
@@ -560,21 +548,11 @@ export function ComponentList({
   )
 
   return (
-    <div className="pg-gallery flex min-h-full gap-3 p-4">
+    <div className="pg-gallery flex min-h-full p-4">
       {/* The specimens draw widgets directly, outside any GenUiView. */}
       <ViewComponentStyles />
-      {/* The index waits behind its button, which keeps its place as it opens. */}
+      {/* The index waits behind its button in the row above, and opens sideways. */}
       <aside className="sticky top-4 z-10 shrink-0 self-start">
-        <Button
-          size="icon"
-          aria-label={indexOpen ? 'Hide the index' : 'Show the index'}
-          title={indexOpen ? 'Hide the index' : 'Show the index'}
-          aria-expanded={indexOpen}
-          aria-controls="pg-index"
-          onClick={toggleIndex}
-        >
-          <SidebarSimple size={15} weight={indexOpen ? 'fill' : 'regular'} />
-        </Button>
         <div
           id="pg-index"
           inert={!indexOpen}
@@ -582,7 +560,7 @@ export function ComponentList({
         >
           <nav
             aria-label="Components"
-            className="pg-scroll max-h-[calc(100svh-11rem)] w-40 overflow-y-auto pt-3"
+            className="pg-scroll mr-3 max-h-[calc(100svh-9rem)] w-40 overflow-y-auto"
           >
             <Input
               type="search"

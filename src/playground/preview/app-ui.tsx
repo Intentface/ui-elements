@@ -1,13 +1,13 @@
 import * as React from 'react'
 import { Segmented } from '../ui/controls'
 import { CrmWorkspace } from './crm'
-import { PipelineScreen, SettingsScreen, UpgradeScreen } from './screens'
+import { KanbanBoard, ResourcePlanner, ScenarioPlanner } from './screens'
 import { type PreviewMode, Surfaces } from './surface'
 
 /* ──────────────────────────────────────
-   App UI: the interactive widgets composed into screens of the kind a
-   generative app is made of, so a theme can be judged on controls at work
-   and not one at a time. Each screen is a whole window that holds its own
+   App UI: the interactive widgets at work in small apps of the kind a model
+   builds inside a product (a scenario to plan, a team's weeks to hand out, a
+   board to move cards on), beside one whole workspace. Each holds its own
    state in React and does nothing outside itself: how a model's view names
    state and actions is each app's own decision, and none is made here.
 
@@ -17,9 +17,9 @@ import { type PreviewMode, Surfaces } from './surface'
 
 const SCREENS = [
   { value: 'crm', label: 'CRM workspace', render: () => <CrmWorkspace /> },
-  { value: 'pipeline', label: 'Pipeline', render: () => <PipelineScreen /> },
-  { value: 'settings', label: 'Settings', render: () => <SettingsScreen /> },
-  { value: 'upgrade', label: 'Upgrade flow', render: () => <UpgradeScreen /> },
+  { value: 'scenario', label: 'Scenario planner', render: () => <ScenarioPlanner /> },
+  { value: 'resources', label: 'Resource planner', render: () => <ResourcePlanner /> },
+  { value: 'kanban', label: 'Kanban board', render: () => <KanbanBoard /> },
 ] as const
 type ScreenId = (typeof SCREENS)[number]['value']
 

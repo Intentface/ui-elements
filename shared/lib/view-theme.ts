@@ -26,6 +26,22 @@ function readableGround(first: string, second: string, text: string): string {
   }
   return ratio(second) > ratio(first) ? second : first
 }
+/**
+ * The colour a label takes on a filled control. Of the page and the ink, the
+ * lighter one wherever it clears 3:1 (the bar for a control's label), since a
+ * saturated mid-tone fill reads as a button with a light label and as a
+ * warning sign with a dark one; under that, whichever reads best.
+ */
+function labelOnFill(page: string, ink: string, fill: string): string {
+  if (!parseHex(page) || !parseHex(ink) || !parseHex(fill)) return page
+  const ratio = (a: string) => {
+    const [hi, lo] = [relativeLuminance(a), relativeLuminance(fill)].sort((x, y) => y - x)
+    return (hi + 0.05) / (lo + 0.05)
+  }
+  const [lighter, darker] = relativeLuminance(page) >= relativeLuminance(ink) ? [page, ink] : [ink, page]
+  if (ratio(lighter) >= 3) return lighter
+  return ratio(darker) > ratio(lighter) ? darker : lighter
+}
 import {
   DERIVE,
   DEFAULT_DANGER,
@@ -154,11 +170,11 @@ export const TD_TOKENS: readonly TdToken[] = [
   // brighter (a white card's field stays white); in dark, the deeper, so a
   // field sits into the card.
   // Text on a primary fill (a default button, a default badge): of the page
-  // and the ink, the one that reads best on it. White on a mid blue, dark on
-  // a pale one, whatever the mode.
+  // and the ink, the light one wherever it is legible. White on a mid blue
+  // or a terracotta, dark on a pale fill, whatever the mode.
   {
     name: '--td-on-primary',
-    derive: (c) => readableGround(c.colors.background, c.colors.textPrimary, c.colors.primary),
+    derive: (c) => labelOnFill(c.colors.background, c.colors.textPrimary, c.colors.primary),
     darkScoped: true,
   },
   {

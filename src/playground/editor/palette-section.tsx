@@ -75,7 +75,7 @@ export function PaletteSection() {
       <Row label="Buttons" title="What a primary button is filled with">
         <Segmented
           label="Primary fill"
-          className="w-full"
+          fit
           value={seeds.primaryFrom}
           options={[
             { value: PrimaryFrom.Accent, label: 'Accent' },

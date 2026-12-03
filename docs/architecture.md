@@ -147,9 +147,9 @@ fields, selects, sliders, switches, dialogs). *Components* lists each one,
 from the specimens in `src/components/genui/control-specimens.tsx` (the
 groups in `APP_GROUPS`; the read-only specimens stay with the catalog under
 Generative UI). *Screens* (`src/playground/preview/app-ui.tsx`) composes
-them into whole windows of the kind a generative app is made of (`crm.tsx`,
-and a pipeline, settings and an upgrade flow in `screens.tsx`), so a theme
-can be judged on controls at work. The screens hold their state in
+them into small apps of the kind a model builds inside a product (a scenario
+planner, a resource planner and a kanban board in `screens.tsx`), beside one
+whole workspace (`crm.tsx`), so a theme can be judged on controls at work. The screens hold their state in
 React and do nothing outside themselves. The controls are **not** in the
 catalog: how a model's view names state and actions differs per app, so no
 interaction model is fixed here. An app that wants a model to place controls

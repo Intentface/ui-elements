@@ -2,7 +2,7 @@ import * as React from 'react'
 import type { ThemeDefinition } from '@/types/theme'
 import { normalizeTheme } from '@/lib/themes'
 import { type PaletteSeeds, themeColorsFromSeeds } from '../lib/palette'
-import { DEFAULT_PRESET, type Preset } from '../lib/presets'
+import { DEFAULT_PRESET, PRESETS, type Preset } from '../lib/presets'
 
 /**
  * The playground's one piece of state: the theme being edited and the seeds
@@ -51,6 +51,9 @@ function readSaved(): PlaygroundState | null {
     if (!raw) return null
     const parsed: unknown = JSON.parse(raw)
     if (!isState(parsed)) return null
+    // An unedited preset is the preset as it is now, not as it was when saved.
+    const preset = PRESETS.find((candidate) => candidate.theme.id === parsed.presetId)
+    if (preset) return fromPreset(preset)
     return { ...parsed, theme: normalizeTheme(parsed.theme) }
   } catch {
     return null

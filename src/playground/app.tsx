@@ -213,11 +213,24 @@ export function App() {
   const [logoRun, setLogoRun] = React.useState(0)
   const [editor, setEditor] = usePersistentState<'open' | 'closed'>('pg.editor', 'open', ['open', 'closed'])
   const editorOpen = editor === 'open'
-  // Sits at the right end of the row under the header: the edge the panel folds into.
+  const [index, setIndex] = usePersistentState<'open' | 'closed'>('pg.index', 'closed', ['open', 'closed'])
+  const indexOpen = index === 'open'
+  // The two panels fold from the two ends of the row under the header.
+  const indexToggle = (
+    <Button
+      size="icon"
+      aria-label={indexOpen ? 'Hide the index' : 'Show the index'}
+      title={indexOpen ? 'Hide the index' : 'Show the index'}
+      aria-expanded={indexOpen}
+      aria-controls="pg-index"
+      onClick={() => setIndex(indexOpen ? 'closed' : 'open')}
+    >
+      <SidebarSimple size={15} weight={indexOpen ? 'fill' : 'regular'} />
+    </Button>
+  )
   const editorToggle = (
     <Button
       size="icon"
-      className="ml-auto"
       aria-label={editorOpen ? 'Hide the theme editor' : 'Show the theme editor'}
       title={editorOpen ? 'Hide the theme editor' : 'Show the theme editor'}
       aria-expanded={editorOpen}
@@ -249,6 +262,7 @@ export function App() {
       >
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="flex h-12 shrink-0 items-center gap-3 border-b border-pg-line bg-pg-panel px-3">
+            <div className="flex flex-1 basis-0">
             <a
               href="https://ui.intentface.com"
               target="_blank"
@@ -261,6 +275,7 @@ export function App() {
               <IntentfaceUIMark key={logoRun} state="draw" size={22} speed={1.5} label="" />
               <span className="hidden text-sm font-semibold sm:block">UI Elements</span>
             </a>
+            </div>
             <Tabs
               value={section}
               onValueChange={(v) => setSection(v as Section)}
@@ -272,7 +287,7 @@ export function App() {
                 <TabsTrigger value={Section.App}>App UI</TabsTrigger>
               </TabsList>
             </Tabs>
-            <div className="flex-1" />
+            <div className="flex flex-1 basis-0 items-center justify-end gap-3">
             {(!genUi || tab !== Tab.Ai) && (
               <>
                 <Segmented<Width>
@@ -307,13 +322,15 @@ export function App() {
               @intentface/ui
               <ArrowSquareOut size={12} />
             </a>
-            {chat && editorToggle}
+            {editorToggle}
+            </div>
           </header>
           {genUi && (
             <nav
               aria-label="Generative UI"
               className="flex h-11 shrink-0 items-center border-b border-pg-line bg-pg-panel px-3"
             >
+              <div className="flex flex-1 basis-0">{tab === Tab.Components && indexToggle}</div>
               <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-w-0">
                 <TabsList>
                   <TabsTrigger value={Tab.Components}>Components</TabsTrigger>
@@ -322,7 +339,7 @@ export function App() {
                   <TabsTrigger value={Tab.Ai}>For AI</TabsTrigger>
                 </TabsList>
               </Tabs>
-              {editorToggle}
+              <div className="flex-1 basis-0" />
             </nav>
           )}
           {section === Section.App && (
@@ -330,13 +347,14 @@ export function App() {
               aria-label="App UI"
               className="flex h-11 shrink-0 items-center border-b border-pg-line bg-pg-panel px-3"
             >
+              <div className="flex flex-1 basis-0">{appTab === AppTab.Components && indexToggle}</div>
               <Tabs value={appTab} onValueChange={(v) => setAppTab(v as AppTab)} className="min-w-0">
                 <TabsList>
                   <TabsTrigger value={AppTab.Components}>Components</TabsTrigger>
                   <TabsTrigger value={AppTab.Screens}>Screens</TabsTrigger>
                 </TabsList>
               </Tabs>
-              {editorToggle}
+              <div className="flex-1 basis-0" />
             </nav>
           )}
           <ScrollRootContext.Provider value={scrollRef}>
@@ -349,13 +367,13 @@ export function App() {
             >
               {chat && <Chat mode={mode} width={maxWidth} />}
               {section === Section.App && appTab === AppTab.Components && (
-                <ComponentList key="app" scope="app" mode={mode} width={maxWidth} />
+                <ComponentList key="app" scope="app" mode={mode} width={maxWidth} indexOpen={indexOpen} />
               )}
               {section === Section.App && appTab === AppTab.Screens && (
                 <AppUi mode={mode} width={maxWidth} />
               )}
               {genUi && tab === Tab.Components && (
-                <ComponentList key="genui" mode={mode} width={maxWidth} />
+                <ComponentList key="genui" mode={mode} width={maxWidth} indexOpen={indexOpen} />
               )}
               {genUi && tab === Tab.Sample && <Dashboard mode={mode} width={maxWidth} />}
               {genUi && tab === Tab.Compose && <Compose mode={mode} width={maxWidth} />}

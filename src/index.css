@@ -210,7 +210,7 @@ body {
     transform var(--duration-fast) var(--ease-smooth-out);
 }
 .pg-index-open {
-  width: 10rem;
+  width: 10.75rem;
   opacity: 1;
   transform: none;
   transition-delay: 0ms, var(--duration-micro), 0ms;
