@@ -187,6 +187,12 @@ body {
   box-shadow: var(--td-shadow, none);
 }
 
+/* The chrome's own tabs sit lower than a view's: they are navigation in a
+   bar, not the head of a panel. */
+.pg-tabs .td-tabs-trigger {
+  padding-block: calc(var(--td-space, 0.25rem) * 0.75);
+}
+
 /* The gallery: borderless blocks of the theme's page on a ground a step
    off it, so each component stands in a block of its own with no line drawn. */
 .pg-gallery {

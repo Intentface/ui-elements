@@ -17,7 +17,7 @@ import { type PreviewMode, Surfaces } from './surface'
    ────────────────────────────────────── */
 
 const SCREENS = [
-  { value: 'crm', label: 'CRM workspace', render: () => <CrmWorkspace /> },
+  { value: 'crm', label: 'CRM workspace', render: (narrow: boolean) => <CrmWorkspace narrow={narrow} /> },
   { value: 'scenario', label: 'Scenario planner', render: () => <ScenarioPlanner /> },
   { value: 'resources', label: 'Resource planner', render: () => <ResourcePlanner /> },
   { value: 'kanban', label: 'Kanban board', render: () => <KanbanBoard /> },
@@ -30,10 +30,12 @@ const THEME_SPACING = { '--spacing': 'var(--td-space, 0.25rem)' } as React.CSSPr
 export function AppUi({ mode, width }: { mode: PreviewMode; width: number | null }) {
   const [id, setId] = React.useState<ScreenId>('crm')
   const screen = SCREENS.find((s) => s.value === id) ?? SCREENS[0]
+  // A phone or a tablet: the frame gives its room to the app, and a sidebar starts folded.
+  const narrow = width !== null
   return (
-    <div className="px-6 py-6">
+    <div className="p-4">
       <div className="mx-auto" style={{ maxWidth: width ?? 1600 }}>
-        <div className="mb-3">
+        <div className="pg-scroll mb-3 overflow-x-auto">
           <Segmented
             label="Screen"
             value={screen.value}
@@ -42,10 +44,10 @@ export function AppUi({ mode, width }: { mode: PreviewMode; width: number | null
           />
         </div>
         <div className="pg-frame">
-          <Surfaces mode={mode} surfaceClassName="@container p-6">
+          <Surfaces mode={mode} surfaceClassName={narrow ? '@container p-2' : '@container p-6'}>
             {() => (
-              <div key={screen.value} style={THEME_SPACING}>
-                {screen.render()}
+              <div key={`${screen.value}:${narrow}`} style={THEME_SPACING}>
+                {screen.render(narrow)}
               </div>
             )}
           </Surfaces>

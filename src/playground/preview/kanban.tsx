@@ -503,9 +503,9 @@ export function KanbanBoard() {
       className="relative flex h-[42rem] flex-col overflow-hidden rounded-[min(var(--td-corner),0.875rem)] bg-(--td-bg) text-(length:--td-small) text-(--td-text) ring-1 ring-(--td-text-muted)/25"
     >
       <header className={`flex h-12 shrink-0 items-center gap-3 border-b ${line} px-4`}>
-        <Flag size={16} className={faint} />
-        <strong>Product board</strong>
-        <span className={faint}>{open} open</span>
+        <Flag size={16} className={`shrink-0 ${faint}`} />
+        <strong className="whitespace-nowrap">Product board</strong>
+        <span className={`truncate ${faint}`}>{open} open</span>
         <div role="group" aria-label="Show only" className="ml-auto flex items-center gap-1">
           {PEOPLE.map((name) => {
             const on = people.has(name)

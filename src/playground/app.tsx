@@ -262,7 +262,6 @@ export function App() {
       >
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="flex h-12 shrink-0 items-center gap-3 border-b border-pg-line bg-pg-panel px-3">
-            <div className="flex flex-1 basis-0">
             <a
               href="https://ui.intentface.com"
               target="_blank"
@@ -275,11 +274,10 @@ export function App() {
               <IntentfaceUIMark key={logoRun} state="draw" size={22} speed={1.5} label="" />
               <span className="hidden text-sm font-semibold sm:block">UI Elements</span>
             </a>
-            </div>
             <Tabs
               value={section}
               onValueChange={(v) => setSection(v as Section)}
-              className="min-w-0"
+              className="pg-tabs min-w-0"
             >
               <TabsList>
                 <TabsTrigger value={Section.GenUi}>Generative UI</TabsTrigger>
@@ -287,7 +285,7 @@ export function App() {
                 <TabsTrigger value={Section.App}>App UI</TabsTrigger>
               </TabsList>
             </Tabs>
-            <div className="flex flex-1 basis-0 items-center justify-end gap-3">
+            <div className="ml-auto flex items-center gap-3">
             {(!genUi || tab !== Tab.Ai) && (
               <>
                 <Segmented<Width>
@@ -328,10 +326,10 @@ export function App() {
           {genUi && (
             <nav
               aria-label="Generative UI"
-              className="flex h-11 shrink-0 items-center border-b border-pg-line bg-pg-panel px-3"
+              className="flex h-10 shrink-0 items-center gap-2 border-b border-pg-line bg-pg-panel px-3"
             >
-              <div className="flex flex-1 basis-0">{tab === Tab.Components && indexToggle}</div>
-              <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-w-0">
+              {tab === Tab.Components && indexToggle}
+              <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="pg-tabs min-w-0">
                 <TabsList>
                   <TabsTrigger value={Tab.Components}>Components</TabsTrigger>
                   <TabsTrigger value={Tab.Sample}>Sample view</TabsTrigger>
@@ -339,22 +337,20 @@ export function App() {
                   <TabsTrigger value={Tab.Ai}>For AI</TabsTrigger>
                 </TabsList>
               </Tabs>
-              <div className="flex-1 basis-0" />
             </nav>
           )}
           {section === Section.App && (
             <nav
               aria-label="App UI"
-              className="flex h-11 shrink-0 items-center border-b border-pg-line bg-pg-panel px-3"
+              className="flex h-10 shrink-0 items-center gap-2 border-b border-pg-line bg-pg-panel px-3"
             >
-              <div className="flex flex-1 basis-0">{appTab === AppTab.Components && indexToggle}</div>
-              <Tabs value={appTab} onValueChange={(v) => setAppTab(v as AppTab)} className="min-w-0">
+              {appTab === AppTab.Components && indexToggle}
+              <Tabs value={appTab} onValueChange={(v) => setAppTab(v as AppTab)} className="pg-tabs min-w-0">
                 <TabsList>
                   <TabsTrigger value={AppTab.Components}>Components</TabsTrigger>
                   <TabsTrigger value={AppTab.Screens}>Screens</TabsTrigger>
                 </TabsList>
               </Tabs>
-              <div className="flex-1 basis-0" />
             </nav>
           )}
           <ScrollRootContext.Provider value={scrollRef}>

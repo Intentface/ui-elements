@@ -567,7 +567,8 @@ function Inbox({ read, onRead }: { read: ReadonlySet<string>; onRead: (id: strin
 const View = { Leads: 'leads', Inbox: 'inbox' } as const
 type View = (typeof View)[keyof typeof View]
 
-export function CrmWorkspace() {
+/** `narrow`: a phone's width, where the sidebar starts folded and floats out over the page. */
+export function CrmWorkspace({ narrow = false }: { narrow?: boolean }) {
   const [view, setView] = React.useState<View>(View.Leads)
   const [list, setList] = React.useState<string | null>(null)
   const [companies, setCompanies] = React.useState(COMPANIES)
@@ -578,7 +579,7 @@ export function CrmWorkspace() {
 
   return (
     <div className="h-[42rem] overflow-hidden rounded-[min(var(--td-corner),0.75rem)] ring-1 ring-(--td-text-muted)/25">
-      <Shell>
+      <Shell defaultOpen={!narrow}>
         <Shell.Sidebar>
           <Shell.SidebarHeader>
             <Buildings size={16} />

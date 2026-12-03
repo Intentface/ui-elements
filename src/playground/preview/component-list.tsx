@@ -232,7 +232,7 @@ function Tile({
 }) {
   return (
     <article className="pg-tile group/tile relative">
-      <Surfaces mode={mode} surfaceClassName="flex min-h-36 flex-col justify-center p-10">
+      <Surfaces mode={mode} surfaceClassName="flex min-h-36 flex-col justify-center px-10 py-8">
         {children}
       </Surfaces>
       <div className="pointer-events-none absolute inset-x-2 top-2 flex items-center justify-between gap-2 opacity-0 transition-opacity duration-150 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 [@media(hover:none)]:opacity-100">
