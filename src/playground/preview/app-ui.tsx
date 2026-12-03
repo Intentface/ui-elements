@@ -1,7 +1,8 @@
 import * as React from 'react'
 import { Segmented } from '../ui/controls'
 import { CrmWorkspace } from './crm'
-import { KanbanBoard, ResourcePlanner, ScenarioPlanner } from './screens'
+import { KanbanBoard } from './kanban'
+import { ResourcePlanner, ScenarioPlanner } from './screens'
 import { type PreviewMode, Surfaces } from './surface'
 
 /* ──────────────────────────────────────

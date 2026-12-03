@@ -148,7 +148,8 @@ from the specimens in `src/components/genui/control-specimens.tsx` (the
 groups in `APP_GROUPS`; the read-only specimens stay with the catalog under
 Generative UI). *Screens* (`src/playground/preview/app-ui.tsx`) composes
 them into small apps of the kind a model builds inside a product (a scenario
-planner, a resource planner and a kanban board in `screens.tsx`), beside one
+planner and a resource planner in `screens.tsx`, a kanban board in
+`kanban.tsx`), beside one
 whole workspace (`crm.tsx`), so a theme can be judged on controls at work. The screens hold their state in
 React and do nothing outside themselves. The controls are **not** in the
 catalog: how a model's view names state and actions differs per app, so no

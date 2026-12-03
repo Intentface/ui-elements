@@ -249,6 +249,64 @@ body {
   }
 }
 
+/* The kanban board's cards (preview/kanban.tsx). A card answers the pointer
+   before it is moved; the copy in the hand lifts as it leaves the board and
+   lies back down as it settles; a card added by hand arrives from below. */
+.pg-card {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  transition:
+    box-shadow var(--duration-quick) var(--ease-out),
+    scale var(--duration-quick) var(--ease-out);
+}
+.pg-card:hover {
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+}
+.pg-card:active {
+  scale: 0.985;
+}
+@keyframes pg-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.pg-card-in {
+  animation: pg-card-in var(--duration-fast) var(--ease-smooth-out) both;
+}
+@keyframes pg-card-lift {
+  from {
+    scale: 1;
+    rotate: 0deg;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  }
+}
+.pg-card-lift {
+  scale: 1.02;
+  rotate: 0.6deg;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.14);
+  cursor: grabbing;
+  animation: pg-card-lift 180ms var(--ease-smooth-out);
+  transition:
+    scale 260ms var(--ease-smooth-out),
+    rotate 260ms var(--ease-smooth-out),
+    box-shadow 260ms var(--ease-smooth-out);
+}
+.pg-card-ghost[data-settling] > .pg-card-lift {
+  scale: 1;
+  rotate: 0deg;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-card,
+  .pg-card-lift {
+    transition: none;
+  }
+  .pg-card-in,
+  .pg-card-lift {
+    animation: none;
+  }
+}
+
 /* Editor sections are cards that fold with the Collapsible widget, whose
    body clips while it animates. Once open it unclips, so a menu inside (the
    font picker) can overhang the card. */
