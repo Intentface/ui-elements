@@ -58,9 +58,10 @@ describe('Message', () => {
     expect(container.querySelector('strong')?.textContent).toBe('Done.')
     const links = [...container.querySelectorAll('a')]
     expect(links[0].className).toBe('td-chat-cite')
-    expect(links[0].textContent).toBe('example.com')
+    // Both say, to a screen reader, that they leave the page.
+    expect(links[0].textContent).toBe('example.com (opens in a new tab)')
     expect(links[1].className).toBe('')
-    expect(links[1].textContent).toBe('the docs')
+    expect(links[1].textContent).toBe('the docs (opens in a new tab)')
   })
 })
 
@@ -76,7 +77,8 @@ describe('Steps', () => {
     )
     expect(container.querySelectorAll('.td-chat-step-row')).toHaveLength(1)
     const trigger = container.querySelector('.td-chat-steps-trigger')
-    expect(trigger?.textContent).toBe('Read account health')
+    // A step that is not finished says so in words, not only by its icon.
+    expect(trigger?.textContent).toBe('Read account health, in progress')
     expect(trigger?.closest('[data-status]')?.getAttribute('data-status')).toBe('active')
   })
 

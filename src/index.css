@@ -35,11 +35,19 @@
 /* ──────────────────────────────────────
    Generative UI arriving. While a model writes a view, every node sits in a
    slot (.genui-slot, genui-view.tsx) that first holds a skeleton. What lands
-   fades in over the skeleton as it fades out; the slot eases its height in JS. Opacity
-   only: a blur or a rise on every node of a page is what makes a stream
-   stutter. A node that waited behind a data skeleton (.genui-arrive) does the
-   same. Rows of a table or a list that land while live fade one by one.
+   comes into focus in place, over the skeleton as it fades out: opacity and a
+   small blur, nothing that travels, so a page of nodes landing does not
+   stutter. The slot eases what follows it in JS when the two differ in
+   height. A node that waited behind a data skeleton (.genui-arrive) arrives
+   the same way. Rows of a table or a list that land while live fade one by
+   one.
    ────────────────────────────────────── */
+@keyframes t-genui-focus {
+  from {
+    opacity: 0;
+    filter: blur(var(--blur-medium));
+  }
+}
 @keyframes t-genui-fade {
   from {
     opacity: 0;
@@ -49,6 +57,11 @@
   position: relative;
   display: grid;
   min-width: 0;
+}
+/* A slot with nothing in it (a tab that is not the open one) takes no place,
+   not even a gap in its parent. */
+.genui-slot:empty {
+  display: none;
 }
 /* The skeleton a node replaced, left over it for as long as the node takes
    to fade in: the two cross, so the slot is never empty between them. */
@@ -65,7 +78,7 @@
 }
 .genui-slot[data-ready] > *,
 .genui-arrive {
-  animation: t-genui-fade var(--duration-fast) ease both;
+  animation: t-genui-focus var(--duration-medium) var(--ease-smooth-out) both;
 }
 .genui-arrive {
   display: grid;
@@ -189,8 +202,8 @@ body {
 
 /* The chrome's own tabs sit lower than a view's: they are navigation in a
    bar, not the head of a panel. */
-.pg-tabs .td-tabs-trigger {
-  padding-block: calc(var(--td-space, 0.25rem) * 0.75);
+.pg-tabs .td-tabs-list {
+  --td-tab-pad: calc(var(--td-space, 0.25rem) * 0.75);
 }
 
 /* The gallery: borderless blocks of the theme's page on a ground a step

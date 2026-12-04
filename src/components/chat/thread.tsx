@@ -56,8 +56,19 @@ const ThreadScrollButton = ({ children = 'Latest' }: { children?: ReactNode }) =
   if (isAtBottom) return null
   return (
     <div className="td-chat-latest">
-      <Button size="sm" onClick={() => scrollToBottom()}>
-        <ArrowDown size={14} />
+      <Button
+        size="sm"
+        onClick={(event) => {
+          // The button goes once the thread is at its end: focus is handed to
+          // the thread first, or it would fall back to the page.
+          event.currentTarget
+            .closest('.td-chat-thread')
+            ?.querySelector<HTMLElement>('.td-chat-scroll')
+            ?.focus({ preventScroll: true })
+          scrollToBottom()
+        }}
+      >
+        <ArrowDown size={14} aria-hidden="true" />
         {children}
       </Button>
     </div>

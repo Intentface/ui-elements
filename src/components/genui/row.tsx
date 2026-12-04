@@ -8,6 +8,7 @@ import {
 } from '@shared/lib/genui/catalog'
 import { GenUiIcon } from './icons'
 import { initials } from './previews'
+import { NewTab, TONE_WORD } from './said'
 import { ToneBadge } from './tone-badge'
 
 const shown = (value: unknown): string =>
@@ -119,6 +120,7 @@ export function RowView({ row }: { row: RowItem }) {
           {url ? (
             <a href={url} target="_blank" rel="noopener noreferrer">
               {title}
+              <NewTab />
             </a>
           ) : (
             title
@@ -159,15 +161,21 @@ export function Chip({ text, icon, avatar, tone, url }: ChipProps) {
       ) : name ? (
         <InitialsAvatar name={name} size={Size.Small} decorative />
       ) : (
-        toned && <i className="td-chip-dot" data-tone={toned} />
+        toned && <i className="td-chip-dot" data-tone={toned} aria-hidden="true" />
       )}
       <span className="td-chip-text">{shown(text)}</span>
+      {/* The tone is a colour on the icon or the dot: said for those who
+          cannot see it. */}
+      {toned && TONE_WORD[toned] && (
+        <span className="sr-only"> ({TONE_WORD[toned]?.toLowerCase()})</span>
+      )}
     </>
   )
   // Checked where the href is written, as every link in a view is.
   return url && HTTP_URL.test(url) ? (
     <a className="td-chip" href={url} target="_blank" rel="noopener noreferrer">
       {body}
+      <NewTab />
     </a>
   ) : (
     <span className="td-chip">{body}</span>

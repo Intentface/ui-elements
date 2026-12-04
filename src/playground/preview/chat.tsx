@@ -260,14 +260,15 @@ const STEP_ICONS = { thought: Brain, tool: MagnifyingGlass } as const
 
 /** What the model did: a header that narrates while live, over the timeline. */
 function AnswerSteps({ answer, live }: { answer: Answer; live: boolean }) {
-  // Open while it works, folded once done; a click decides from then on.
-  const [picked, setPicked] = React.useState<boolean | null>(null)
+  // Folded throughout: while it works the header alone says what is running,
+  // one shimmering line that rolls to the next step. A click opens the timeline.
+  const [open, setOpen] = React.useState(false)
   const label = live
     ? answer.activity
     : `Thought for ${answer.seconds} ${answer.seconds === 1 ? 'second' : 'seconds'}`
   return (
     <Steps>
-      <Steps.Item open={picked ?? live} onOpenChange={setPicked}>
+      <Steps.Item open={open} onOpenChange={setOpen}>
         <Steps.Trigger>
           <Roll id={label}>{live ? <Shimmer>{label}</Shimmer> : label}</Roll>
           <CaretDown size={14} />

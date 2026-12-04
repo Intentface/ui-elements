@@ -83,7 +83,7 @@ const ComposerAttachments = (
   return (
     <ComposerPrimitive.Attachments {...props}>
       {shown && (
-        <div className="td-chat-composer-files">
+        <div className="td-chat-composer-files" role="list" aria-label="Attachments">
           {attachments.items.map((item) => (
             <Attachments.Item key={item.id} item={item}>
               <Attachments.Remove
@@ -115,7 +115,7 @@ const ComposerAttachmentTrigger = ({
       onClick={() => attachments.openFileDialog()}
       {...props}
     >
-      {children ?? <Paperclip size={16} />}
+      {children ?? <Paperclip size={16} aria-hidden="true" />}
     </Button>
   )
 }
@@ -135,6 +135,9 @@ const ComposerTextarea = ({
   const icons = useContext(IconsContext)
   return (
     <ComposerPrimitive.Textarea
+      // The placeholder is not a name: it is hidden from assistive technology
+      // and gone at the first letter. A host may pass its own.
+      aria-label="Message"
       disabled={disabled}
       renderChip={(chip) => renderMention(chip.label, chip.icon, icons)}
       className={cn('td-chat-editor', className)}
@@ -156,6 +159,9 @@ const ComposerPlaceholder = ({
   const [turn, setTurn] = useState(0)
   useEffect(() => {
     if (lines.length < 2) return
+    // Words that keep changing on their own are motion: with reduced motion
+    // the first line stays.
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     const timer = window.setInterval(() => setTurn((n) => n + 1), interval)
     return () => window.clearInterval(timer)
   }, [lines.length, interval])
@@ -212,7 +218,11 @@ const ComposerSubmit = ({
       {...props}
     >
       <span key={isGenerating ? 'stop' : 'send'}>
-        {isGenerating ? <Stop size={14} weight="fill" /> : (children ?? <ArrowUp size={16} weight="bold" />)}
+        {isGenerating ? (
+          <Stop size={14} weight="fill" aria-hidden="true" />
+        ) : (
+          (children ?? <ArrowUp size={16} weight="bold" aria-hidden="true" />)
+        )}
       </span>
     </Button>
   )

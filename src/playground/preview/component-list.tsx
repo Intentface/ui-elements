@@ -61,6 +61,19 @@ const isAppGroup = (group: string) => ALL_APP_GROUPS.includes(group)
 /** A catalog component and a widget may share a name (Avatar): the group tells them apart. */
 const entryId = (entry: Entry) => `${entry.group}:${entry.name}`
 
+/**
+ * A widget specimen named as a catalog component is that component, composed
+ * by hand from its parts (the event `Card`). It is shown in the catalog
+ * component's tile, not as a second entry of the same name.
+ */
+const COMPOSED = new Map(
+  APP_SPECIMENS.filter(
+    (s) => s.group === AppSpecimenGroup.Widgets && s.name in GENUI_EXAMPLES,
+  ).map((s) => [s.name, s.render]),
+)
+const isComposed = (s: { name: string; group: string }) =>
+  s.group === AppSpecimenGroup.Widgets && COMPOSED.has(s.name)
+
 const ENTRIES: Record<ComponentScope, Entry[]> = {
   genui: [
     ...GENUI_EXAMPLE_ORDER.map((name) => ({
@@ -68,7 +81,7 @@ const ENTRIES: Record<ComponentScope, Entry[]> = {
       group: GENUI_EXAMPLES[name].group,
       specimen: false,
     })),
-    ...SPECIMENS.filter((s) => !isAppGroup(s.group)).map((s) => ({
+    ...SPECIMENS.filter((s) => !isAppGroup(s.group) && !isComposed(s)).map((s) => ({
       name: s.name,
       group: s.group,
       specimen: true,
@@ -132,6 +145,7 @@ function CatalogArticle({
   onDetail: (type: CatalogType) => void
 }) {
   const { example } = GENUI_EXAMPLES[type]
+  const composed = COMPOSED.get(type)
   const bound = React.useMemo(() => asBound(example), [example])
   const binds = Object.keys(bound.data).length > 0
   const [run, setRun] = React.useState(0)
@@ -176,6 +190,7 @@ function CatalogArticle({
     <Tile
       name={type}
       mode={mode}
+      stage={stream.stage}
       actions={
         <>
           <Button
@@ -199,7 +214,14 @@ function CatalogArticle({
         </>
       }
     >
-      {view}
+      {composed
+        ? () => (
+            <div className="flex flex-col gap-6">
+              {view()}
+              {composed()}
+            </div>
+          )
+        : view}
     </Tile>
   )
 }
@@ -222,16 +244,19 @@ function SpecimenArticle({ name, mode }: { name: string; mode: PreviewMode }) {
 function Tile({
   name,
   mode,
+  stage,
   actions,
   children,
 }: {
   name: string
   mode: PreviewMode
+  /** Where a replay holds the tile's height (`useStreamedSpec`). */
+  stage?: React.RefCallback<HTMLElement>
   actions?: React.ReactNode
   children: (mode: 'light' | 'dark') => React.ReactNode
 }) {
   return (
-    <article className="pg-tile group/tile relative">
+    <article ref={stage} className="pg-tile group/tile relative grid grid-cols-[minmax(0,1fr)]">
       <Surfaces mode={mode} surfaceClassName="flex min-h-36 flex-col justify-center px-10 py-8">
         {children}
       </Surfaces>

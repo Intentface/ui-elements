@@ -2,13 +2,15 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { inked } from './ink'
 
-interface ToggleProps {
+interface ToggleProps
+  extends Omit<
+    React.ComponentProps<'button'>,
+    'onClick' | 'aria-pressed' | 'children'
+  > {
   pressed?: boolean
   defaultPressed?: boolean
   onPressedChange?: (pressed: boolean) => void
-  disabled?: boolean
   children: React.ReactNode
-  className?: string
 }
 
 export function Toggle({
@@ -18,6 +20,7 @@ export function Toggle({
   disabled,
   children,
   className,
+  ...props
 }: ToggleProps) {
   const [internalPressed, setInternalPressed] = React.useState(defaultPressed)
   const isControlled = controlledPressed !== undefined
@@ -32,6 +35,8 @@ export function Toggle({
 
   return (
     <button
+      type="button"
+      {...props}
       aria-pressed={pressed}
       disabled={disabled}
       onClick={handleClick}

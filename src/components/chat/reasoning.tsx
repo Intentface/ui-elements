@@ -51,9 +51,9 @@ const ReasoningTrigger = ({ label, className, children, ...props }: ReasoningTri
     <ReasoningPrimitive.Trigger className={cn('td-chat-steps-trigger', className)} {...props}>
       {children ?? (
         <>
-          <Brain size={15} />
+          <Brain size={15} aria-hidden="true" />
           <Roll id={String(text)}>{live ? <Shimmer>{text}</Shimmer> : text}</Roll>
-          <CaretDown size={14} />
+          <CaretDown size={14} aria-hidden="true" />
         </>
       )}
     </ReasoningPrimitive.Trigger>

@@ -10,6 +10,15 @@ interface SelectProps {
   disabled?: boolean
   options: Array<{ value: string; label: string }>
   className?: string
+  /** Its name when no label points at it. */
+  'aria-label'?: string
+  /** What a `Field` wires in: its label's target, its note, its error. */
+  id?: string
+  name?: string
+  required?: boolean
+  'aria-labelledby'?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: React.AriaAttributes['aria-invalid']
 }
 
 export function Select({
@@ -20,6 +29,7 @@ export function Select({
   disabled,
   options,
   className,
+  ...field
 }: SelectProps) {
   const [internalValue, setInternalValue] = React.useState(defaultValue)
   const isControlled = controlledValue !== undefined
@@ -34,6 +44,7 @@ export function Select({
   return (
     <span className="td-select-wrap">
       <select
+        {...field}
         value={value}
         disabled={disabled}
         onChange={handleChange}

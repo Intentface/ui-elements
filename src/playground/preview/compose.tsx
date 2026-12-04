@@ -175,7 +175,7 @@ export function Compose({ mode, width }: { mode: PreviewMode; width: number | nu
       </div>
       <div className="pg-scroll min-h-0 overflow-y-auto p-6">
         <div className="mx-auto" style={{ maxWidth: width ?? undefined }}>
-          <div className="pg-frame">
+          <div ref={stream.stage} className="pg-frame grid grid-cols-[minmax(0,1fr)]">
             <Surfaces mode={mode} surfaceClassName="@container p-6">
               {() => (
                 <GenUiView

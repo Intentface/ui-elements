@@ -1,6 +1,8 @@
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import * as React from 'react'
 import { X } from '@/components/icons'
 import { cn } from '@/lib/utils'
+import { ThemeHostProvider, useThemeHost, useThemeHostContext } from './theme-portal'
 
 interface DialogProps {
   open?: boolean
@@ -12,34 +14,32 @@ interface DialogContentProps {
   children: React.ReactNode
   className?: string
   showCloseButton?: boolean
+  /** Its name where it has no `DialogTitle`. */
+  'aria-label'?: string
 }
 
-const DialogContext = React.createContext<{
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}>({ open: false, onOpenChange: () => {} })
-
-export function Dialog({
-  open: controlledOpen,
-  onOpenChange,
-  children,
-}: DialogProps) {
-  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false)
-  const isControlled = controlledOpen !== undefined
-  const open = isControlled ? controlledOpen : uncontrolledOpen
-
-  const setOpen = React.useCallback(
-    (value: boolean) => {
-      if (!isControlled) setUncontrolledOpen(value)
-      onOpenChange?.(value)
-    },
-    [isControlled, onOpenChange],
-  )
-
+/**
+ * A question or a task that must be dealt with before the page goes on.
+ * Focus moves into it and stays there, the page behind is inert and does not
+ * scroll, Escape and a press outside close it, and focus returns to what
+ * opened it: the headless primitive's. `DialogTitle` names it and
+ * `DialogDescription` describes it, wired by id. It is drawn outside the
+ * layout, in the theme of the scope it was written in.
+ */
+export function Dialog({ open, onOpenChange, children }: DialogProps) {
+  const [setOrigin, host] = useThemeHost()
   return (
-    <DialogContext.Provider value={{ open, onOpenChange: setOpen }}>
-      {children}
-    </DialogContext.Provider>
+    <ThemeHostProvider value={{ setOrigin, host }}>
+      {/* Marks where the dialog is written, so it is drawn in that scope's
+          theme even when nothing inside the scope opens it. */}
+      <span ref={setOrigin} hidden />
+      <DialogPrimitive.Root
+        open={open}
+        onOpenChange={(next) => onOpenChange?.(next)}
+      >
+        {children}
+      </DialogPrimitive.Root>
+    </ThemeHostProvider>
   )
 }
 
@@ -50,15 +50,10 @@ export function DialogTrigger({
   children: React.ReactNode
   className?: string
 }) {
-  const { onOpenChange } = React.useContext(DialogContext)
   return (
-    <button
-      type="button"
-      onClick={() => onOpenChange(true)}
-      className={cn(className)}
-    >
+    <DialogPrimitive.Trigger className={cn(className)}>
       {children}
-    </button>
+    </DialogPrimitive.Trigger>
   )
 }
 
@@ -66,45 +61,28 @@ export function DialogContent({
   children,
   className,
   showCloseButton = true,
+  'aria-label': ariaLabel,
 }: DialogContentProps) {
-  const { open, onOpenChange } = React.useContext(DialogContext)
-
-  React.useEffect(() => {
-    if (!open) return
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onOpenChange(false)
-    }
-    document.addEventListener('keydown', handler)
-    return () => document.removeEventListener('keydown', handler)
-  }, [open, onOpenChange])
-
-  if (!open) return null
-
+  const { host } = useThemeHostContext()
   return (
-    <div
-      className="td-dialog-overlay"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onOpenChange(false)
-      }}
-    >
-      <div
+    <DialogPrimitive.Portal container={host}>
+      <DialogPrimitive.Backdrop className="td-dialog-overlay" />
+      <DialogPrimitive.Popup
         className={cn('td-dialog-content', className)}
-        role="dialog"
-        aria-modal="true"
+        data-td-component="dialog"
+        aria-label={ariaLabel}
       >
         {children}
         {showCloseButton && (
-          <button
-            type="button"
+          <DialogPrimitive.Close
             className="td-dialog-close-btn"
-            onClick={() => onOpenChange(false)}
             aria-label="Close"
           >
-            <X size={16} />
-          </button>
+            <X size={16} aria-hidden="true" />
+          </DialogPrimitive.Close>
         )}
-      </div>
-    </div>
+      </DialogPrimitive.Popup>
+    </DialogPrimitive.Portal>
   )
 }
 
@@ -118,6 +96,7 @@ export function DialogHeader({
   return <div className={cn('td-dialog-header', className)}>{children}</div>
 }
 
+/** The dialog's name: read when it opens. */
 export function DialogTitle({
   children,
   className,
@@ -125,9 +104,14 @@ export function DialogTitle({
   children: React.ReactNode
   className?: string
 }) {
-  return <h3 className={cn('td-dialog-title', className)}>{children}</h3>
+  return (
+    <DialogPrimitive.Title className={cn('td-dialog-title', className)}>
+      {children}
+    </DialogPrimitive.Title>
+  )
 }
 
+/** Read after the name when the dialog opens. */
 export function DialogDescription({
   children,
   className,
@@ -135,7 +119,13 @@ export function DialogDescription({
   children: React.ReactNode
   className?: string
 }) {
-  return <p className={cn('td-dialog-description', className)}>{children}</p>
+  return (
+    <DialogPrimitive.Description
+      className={cn('td-dialog-description', className)}
+    >
+      {children}
+    </DialogPrimitive.Description>
+  )
 }
 
 export function DialogFooter({
@@ -155,14 +145,9 @@ export function DialogClose({
   children: React.ReactNode
   className?: string
 }) {
-  const { onOpenChange } = React.useContext(DialogContext)
   return (
-    <button
-      type="button"
-      onClick={() => onOpenChange(false)}
-      className={cn(className)}
-    >
+    <DialogPrimitive.Close className={cn(className)}>
       {children}
-    </button>
+    </DialogPrimitive.Close>
   )
 }

@@ -7,6 +7,12 @@ interface SwitchProps {
   onChange?: (checked: boolean) => void
   disabled?: boolean
   label?: string
+  /** Its name when there is no visible label. */
+  'aria-label'?: string
+  /** What a `Field` wires in: its label's target, its note. */
+  id?: string
+  'aria-labelledby'?: string
+  'aria-describedby'?: string
   className?: string
 }
 
@@ -16,6 +22,10 @@ export function Switch({
   onChange,
   disabled,
   label,
+  'aria-label': ariaLabel,
+  id,
+  'aria-labelledby': labelledBy,
+  'aria-describedby': describedBy,
   className,
 }: SwitchProps) {
   const [internalChecked, setInternalChecked] = React.useState(defaultChecked)
@@ -34,13 +44,19 @@ export function Switch({
       className={cn('td-switch-label', disabled && 'opacity-50', className)}
     >
       <button
+        // Never a form's submit button, which is what a bare button is.
+        type="button"
         role="switch"
+        id={id}
         aria-checked={checked}
+        aria-label={ariaLabel}
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
         disabled={disabled}
         onClick={handleToggle}
         className={cn('td-switch', checked && 'td-switch-checked')}
       >
-        <span className="td-switch-thumb" />
+        <span aria-hidden="true" className="td-switch-thumb" />
       </button>
       {label && <span className="td-switch-text">{label}</span>}
     </label>

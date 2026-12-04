@@ -73,7 +73,12 @@ interface ItemExtras {
 
 const ItemBody = ({ icon, hint, children }: ItemExtras & { children?: React.ReactNode }) => (
   <>
-    {icon && <span className="td-menu-icon">{icon}</span>}
+    {/* The label names the item; its icon repeats it for the eye. */}
+    {icon && (
+      <span className="td-menu-icon" aria-hidden="true">
+        {icon}
+      </span>
+    )}
     <span className="td-menu-label">{children}</span>
     {hint && <span className="td-menu-hint">{hint}</span>}
   </>
@@ -115,7 +120,7 @@ export function MenuCheckboxItem({
         {children}
       </ItemBody>
       <MenuPrimitive.CheckboxItemIndicator className="td-menu-check">
-        <Check size={14} />
+        <Check size={14} aria-hidden="true" />
       </MenuPrimitive.CheckboxItemIndicator>
     </MenuPrimitive.CheckboxItem>
   )
@@ -137,7 +142,7 @@ export function MenuRadioItem({
         {children}
       </ItemBody>
       <MenuPrimitive.RadioItemIndicator className="td-menu-check">
-        <Check size={14} />
+        <Check size={14} aria-hidden="true" />
       </MenuPrimitive.RadioItemIndicator>
     </MenuPrimitive.RadioItem>
   )
@@ -174,7 +179,7 @@ export function MenuSubTrigger({
 }: React.ComponentProps<typeof MenuPrimitive.SubmenuTrigger> & Pick<ItemExtras, 'icon'>) {
   return (
     <MenuPrimitive.SubmenuTrigger className={cn('td-menu-item', className)} {...props}>
-      <ItemBody icon={icon} hint={<CaretRight size={12} />}>
+      <ItemBody icon={icon} hint={<CaretRight size={12} aria-hidden="true" />}>
         {children}
       </ItemBody>
     </MenuPrimitive.SubmenuTrigger>

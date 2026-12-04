@@ -1,5 +1,8 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { scrollRegion } from './scroll-region'
+
+const tableScroll = scrollRegion('Table, scrolls sideways')
 
 interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
   // no extra props
@@ -7,7 +10,7 @@ interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
 
 export function Table({ className, ...props }: TableProps) {
   return (
-    <div className="td-table-inner">
+    <div className="td-table-inner" ref={tableScroll}>
       <table className={cn(className)} {...props} />
     </div>
   )

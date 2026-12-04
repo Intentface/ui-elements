@@ -30,7 +30,11 @@ const AccordionContext = React.createContext<{
   toggle: (value: string) => void
 }>({ open: new Set(), toggle: () => {} })
 
-const AccordionItemContext = React.createContext<string>('')
+const AccordionItemContext = React.createContext<{
+  value: string
+  /** The trigger's id and the panel's are made from it. */
+  id: string
+}>({ value: '', id: '' })
 
 export function Accordion({
   type = 'single',
@@ -73,9 +77,10 @@ export function AccordionItem({
 }: AccordionItemProps) {
   const { open } = React.useContext(AccordionContext)
   const isOpen = open.has(value)
+  const id = React.useId()
 
   return (
-    <AccordionItemContext.Provider value={value}>
+    <AccordionItemContext.Provider value={{ value, id }}>
       <div
         className={cn('td-accordion-item', className)}
         data-state={isOpen ? 'open' : 'closed'}
@@ -90,19 +95,24 @@ export function AccordionTrigger({
   children,
   className,
 }: AccordionTriggerProps) {
-  const value = React.useContext(AccordionItemContext)
+  const { value, id } = React.useContext(AccordionItemContext)
   const { open, toggle } = React.useContext(AccordionContext)
   const isOpen = open.has(value)
 
   return (
     <button
+      type="button"
+      id={`${id}-trigger`}
       onClick={() => toggle(value)}
       aria-expanded={isOpen}
+      // The panel is only in the page while it is open.
+      aria-controls={isOpen ? `${id}-panel` : undefined}
       className={cn('td-accordion-trigger', className)}
     >
       <span>{children}</span>
       <CaretDown
         size={12}
+        aria-hidden="true"
         className={cn(
           'td-accordion-chevron',
           isOpen && 'td-accordion-chevron-open',
@@ -116,9 +126,18 @@ export function AccordionContent({
   children,
   className,
 }: AccordionContentProps) {
-  const value = React.useContext(AccordionItemContext)
+  const { value, id } = React.useContext(AccordionItemContext)
   const { open } = React.useContext(AccordionContext)
   if (!open.has(value)) return null
 
-  return <div className={cn('td-accordion-content', className)}>{children}</div>
+  return (
+    <div
+      id={`${id}-panel`}
+      role="region"
+      aria-labelledby={`${id}-trigger`}
+      className={cn('td-accordion-content', className)}
+    >
+      {children}
+    </div>
+  )
 }

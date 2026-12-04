@@ -55,7 +55,12 @@ function ShellSidebar({
     <>
       {peek && <ShellPrimitive.Hotspot className="td-shell-hotspot" />}
       <div className="td-shell-gutter" />
-      <ShellPrimitive.Sidebar className={cn('td-shell-sidebar', className)} {...props}>
+      <ShellPrimitive.Sidebar
+        // A landmark, so a screen reader can jump to it and past it.
+        render={<aside aria-label="Sidebar" />}
+        className={cn('td-shell-sidebar', className)}
+        {...props}
+      >
         {children}
       </ShellPrimitive.Sidebar>
       {resizable && <ShellPrimitive.Grip aria-label="Resize sidebar" className="td-shell-grip" />}
@@ -76,8 +81,21 @@ function ShellTrigger({
       className={cn('td-btn td-btn-ghost td-btn-icon td-shell-trigger', className)}
       data-when={when}
       {...props}
+      onClick={(event) => {
+        props.onClick?.(event)
+        // The pressed button is gone once the sidebar has changed: hidden
+        // with it, or with the state it was for. Focus goes to the button
+        // that undoes the press, instead of falling back to the page.
+        const root = event.currentTarget.closest('.td-shell')
+        requestAnimationFrame(() => {
+          const shown = [...(root?.querySelectorAll<HTMLElement>('.td-shell-trigger') ?? [])].find(
+            (trigger) => trigger.checkVisibility?.({ visibilityProperty: true }) ?? trigger.offsetParent !== null,
+          )
+          if (root?.contains(document.activeElement) || document.activeElement === document.body) shown?.focus()
+        })
+      }}
     >
-      {children ?? <SidebarSimple size={16} />}
+      {children ?? <SidebarSimple size={16} aria-hidden="true" />}
     </ShellPrimitive.Trigger>
   )
 }
@@ -95,8 +113,8 @@ const ShellViewport = ({ className, ...props }: ComponentProps<typeof ShellPrimi
 )
 
 /** The page: a surface raised off the shell's ground. */
-const ShellPage = ({ className, ...props }: ComponentProps<'div'>) => (
-  <div className={cn('td-shell-page', className)} {...props} />
+const ShellPage = ({ className, ...props }: ComponentProps<'main'>) => (
+  <main className={cn('td-shell-page', className)} {...props} />
 )
 
 /** The page's top row. Holds the button that brings a collapsed sidebar back. */

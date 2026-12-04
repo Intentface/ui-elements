@@ -69,6 +69,7 @@ import { GenUiIcon } from './icons'
 import { UploadPicture, ViewImage } from './image'
 import { AvatarGroup, Chip, InitialsAvatar, RowView } from './row'
 import { Prose } from './prose'
+import { NewTab, ToneWord } from './said'
 import { ToneBadge } from './tone-badge'
 
 type ReadyNode = Extract<TreeNode<GenUiCatalog>, { status: 'ready' }>
@@ -371,7 +372,11 @@ function GenUiCard({ node, children }: Parameters<Renderer<'Card'>>[0]) {
           aria-hidden="true"
         />
       )}
-      {title}
+      {/* One box for the words, or the flex row would set them apart. */}
+      <span>
+        <ToneWord tone={tone} />
+        {title}
+      </span>
     </CardTitle>
   )
   return (
@@ -450,7 +455,12 @@ function Disclosure({ node, children }: Parameters<Renderer<'Disclosure'>>[0]) {
   return (
     <Collapsible defaultOpen={defaultOpen} className="td-disclosure">
       <CollapsibleTrigger>
-        <CaretRight size={10} weight="bold" className="td-disclosure-caret" />
+        <CaretRight
+          size={10}
+          weight="bold"
+          aria-hidden="true"
+          className="td-disclosure-caret"
+        />
         {title}
       </CollapsibleTrigger>
       <CollapsibleContent className={cn('td-disclosure-body', KIDS)}>
@@ -498,6 +508,7 @@ function Inline({ source }: { source: string }) {
             rel="noopener noreferrer"
           >
             {span.text}
+            <NewTab />
           </a>
         )
       default:
@@ -536,12 +547,26 @@ function Callout({ node }: Parameters<Renderer<'Callout'>>[0]) {
   return (
     <Alert
       variant={ALERT_VARIANT[tone]}
+      // Part of the view as it opens, not news that interrupts: an alert
+      // would be spoken over whatever the reader was hearing, once per
+      // callout, every time a view drew.
+      role="note"
       className={cn('td-callout', tone === Tone.Accent && 'td-callout-accent')}
     >
-      <Icon size={16} weight="fill" className="td-callout-icon" />
+      {/* In a box as tall as the first line beside it, so the icon sits on
+          that line's middle whatever the type size. */}
+      <span className="td-callout-icon">
+        <Icon size={16} weight="fill" aria-hidden="true" />
+      </span>
       <div className="min-w-0">
-        {title && <AlertTitle className="td-callout-title">{title}</AlertTitle>}
+        {title && (
+          <AlertTitle className="td-callout-title">
+            <ToneWord tone={tone} />
+            {title}
+          </AlertTitle>
+        )}
         <AlertDescription className="td-callout-text">
+          {!title && <ToneWord tone={tone} />}
           {node.props.text}
         </AlertDescription>
       </div>
@@ -551,7 +576,7 @@ function Callout({ node }: Parameters<Renderer<'Callout'>>[0]) {
 
 function GenUiBadge({ node }: Parameters<Renderer<'Badge'>>[0]) {
   return (
-    <span>
+    <span className="td-mark-box">
       <ToneBadge tone={node.props.tone}>{node.props.text}</ToneBadge>
     </span>
   )
@@ -664,7 +689,9 @@ function List({ node }: Parameters<Renderer<'List'>>[0]) {
   // plain words stays a bulleted list. One list, one form.
   if (rows.some(isRichRow)) {
     return (
-      <ListTag className="td-rows">
+      // Named a list again: a list drawn without markers is not announced as
+      // one by every screen reader.
+      <ListTag className="td-rows" role="list">
         {rows.map((row, i) => (
           <li key={i}>
             <RowView
@@ -711,18 +738,32 @@ function List({ node }: Parameters<Renderer<'List'>>[0]) {
 
 function GenUiProgress({ node }: Parameters<Renderer<'Progress'>>[0]) {
   const { label, value, max = 100 } = node.props
+  const id = React.useId()
+  // Said as it is written beside the bar, not as a bare percentage.
+  const said = `${formatNumber(value)} of ${formatNumber(max)}`
   // Without a label the bar stands alone under whatever names it (a metric
   // in the same card): bare numbers there would be one more line to read.
-  if (!label) return <Progress value={value} max={max} />
+  if (!label) return <Progress value={value} max={max} aria-valuetext={said} />
   return (
     <div className="flex flex-col gap-[calc(var(--td-space)*1.5)]">
       <div className="flex items-baseline justify-between gap-[calc(var(--td-space)*4)] text-(length:--td-small)">
-        <span className="text-(--td-text)">{label}</span>
-        <span className="text-(--td-text-muted) tabular-nums">
+        <span id={id} className="text-(--td-text)">
+          {label}
+        </span>
+        {/* The bar says it: read here too, the numbers would come twice. */}
+        <span
+          className="text-(--td-text-secondary) tabular-nums"
+          aria-hidden="true"
+        >
           {formatNumber(value)} / {formatNumber(max)}
         </span>
       </div>
-      <Progress value={value} max={max} />
+      <Progress
+        value={value}
+        max={max}
+        aria-labelledby={id}
+        aria-valuetext={said}
+      />
     </div>
   )
 }
@@ -749,7 +790,7 @@ function GenUiRating({ node }: Parameters<Renderer<'Rating'>>[0]) {
 
 function Timeline({ node }: Parameters<Renderer<'Timeline'>>[0]) {
   return (
-    <ol className="td-timeline">
+    <ol className="td-timeline" role="list">
       {node.props.items.map((item, i) => (
         <li
           key={i}
@@ -763,7 +804,10 @@ function Timeline({ node }: Parameters<Renderer<'Timeline'>>[0]) {
             {text(item.date) && (
               <div className="td-timeline-date">{text(item.date)}</div>
             )}
-            <div className="td-timeline-title">{text(item.title)}</div>
+            <div className="td-timeline-title">
+              <ToneWord tone={item.tone} />
+              {text(item.title)}
+            </div>
             {text(item.detail) && (
               <div className="td-timeline-detail">{text(item.detail)}</div>
             )}
@@ -792,7 +836,7 @@ export const RENDERERS: { [T in GenUiType]: Renderer<T> } = {
   Callout,
   Badge: GenUiBadge,
   Chip: ({ node }) => (
-    <span>
+    <span className="td-mark-box">
       <Chip {...node.props} />
     </span>
   ),

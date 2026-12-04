@@ -29,6 +29,21 @@ const StepsPanel = ({ className, ...props }: ComponentProps<typeof StepsPrimitiv
 
 type IconComponent = ComponentType<{ size?: number | string }>
 
+/**
+ * A step's state in words, for a reader who cannot see its icon and colour.
+ * A finished step says nothing: that is what a step in a list of them is.
+ */
+const STATUS_SAID: Record<string, string | undefined> = {
+  active: ', in progress',
+  pending: ', not started',
+  error: ', failed',
+}
+
+const Said = ({ status }: { status: StepStatus }) =>
+  STATUS_SAID[status] ? (
+    <StepsPrimitive.Status>{STATUS_SAID[status]}</StepsPrimitive.Status>
+  ) : null
+
 const STATUS_ICONS: Record<StepStatus, IconComponent> = {
   complete: Check,
   active: Circle,
@@ -56,10 +71,13 @@ function StepsRow({
     return (
       <StepsPrimitive.Item status={status}>
         <div className="td-chat-step-row">
-          <span className="td-chat-step-icon">
+          <StepsPrimitive.Icon className="td-chat-step-icon">
             <Icon size={14} />
+          </StepsPrimitive.Icon>
+          <span>
+            {label}
+            <Said status={status} />
           </span>
-          <span>{label}</span>
         </div>
       </StepsPrimitive.Item>
     )
@@ -67,11 +85,14 @@ function StepsRow({
   return (
     <StepsPrimitive.Item status={status}>
       <StepsTrigger>
-        <span className="td-chat-step-icon">
+        <StepsPrimitive.Icon className="td-chat-step-icon">
           <Icon size={14} />
           <CaretDown size={14} data-caret="" />
+        </StepsPrimitive.Icon>
+        <span>
+          {label}
+          <Said status={status} />
         </span>
-        <span>{label}</span>
       </StepsTrigger>
       <StepsPrimitive.Panel className="td-chat-steps-panel" data-nested-panel="">
         <div className="td-chat-step-detail">{children}</div>

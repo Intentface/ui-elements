@@ -18,8 +18,19 @@ import { type MentionIcons, renderMention } from './mention'
  * right, the model's answer is the page itself. The headless primitive
  * writes `data-role`, `data-last` and `data-error`, which the CSS reads.
  */
-const MessageRoot = ({ className, ...props }: ComponentProps<typeof MessagePrimitive.Root>) => (
-  <MessagePrimitive.Root className={cn('td-chat-msg', className)} {...props} />
+const SPEAKER: Record<string, string> = { user: 'You said:', assistant: 'Assistant said:' }
+
+const MessageRoot = ({
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof MessagePrimitive.Root>) => (
+  <MessagePrimitive.Root className={cn('td-chat-msg', className)} {...props}>
+    {/* Who is speaking is drawn as a side and a bubble; said here in words,
+        as text so the thread's log reads it with a new message. */}
+    {SPEAKER[props.role] && <span className="sr-only">{SPEAKER[props.role]} </span>}
+    {children}
+  </MessagePrimitive.Root>
 )
 
 /**
@@ -88,16 +99,32 @@ const MessageAction = ({
 const MessageCopy = ({ value }: { value: string }) => {
   const { copy, isCopied } = useCopy()
   return (
-    <MessageAction tooltip={isCopied ? 'Copied' : 'Copy'} onClick={() => void copy(value)}>
-      {isCopied ? <Check size={15} /> : <Copy size={15} />}
-    </MessageAction>
+    <>
+      <MessageAction tooltip={isCopied ? 'Copied' : 'Copy'} onClick={() => void copy(value)}>
+        {isCopied ? (
+          <Check size={15} aria-hidden="true" />
+        ) : (
+          <Copy size={15} aria-hidden="true" />
+        )}
+      </MessageAction>
+      {/* A button's name changing is not announced; this is. */}
+      <span className="sr-only" role="status">
+        {isCopied ? 'Copied' : ''}
+      </span>
+    </>
   )
 }
 
 const MessageError = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div role="alert" className={cn('td-chat-error', className)}>
-    <WarningCircle size={18} weight="fill" />
-    <div>{children}</div>
+  // No role of its own: the thread is a log, which reads a new message once.
+  // An alert here was read twice, and again for every stored error as a
+  // saved thread opened.
+  <div className={cn('td-chat-error', className)}>
+    <WarningCircle size={18} weight="fill" aria-hidden="true" />
+    <div>
+      <span className="sr-only">Error: </span>
+      {children}
+    </div>
   </div>
 )
 
@@ -105,14 +132,14 @@ const MessageError = ({ children, className }: { children: ReactNode; className?
 const MessageStopped = ({ children = 'Stopped' }: { children?: ReactNode }) => (
   <div className="td-chat-stopped">
     <span className="td-chat-pill">
-      <Stop size={11} weight="fill" />
+      <Stop size={11} weight="fill" aria-hidden="true" />
       {children}
     </span>
   </div>
 )
 
 const MessageSources = ({ className, ...props }: ComponentProps<'div'>) => (
-  <div className={cn('td-chat-sources', className)} {...props} />
+  <div role="group" aria-label="Sources" className={cn('td-chat-sources', className)} {...props} />
 )
 
 /** A site the answer drew on. */
@@ -130,6 +157,7 @@ const MessageSource = ({
     {...props}
   >
     {domain}
+    <span className="sr-only"> (opens in a new tab)</span>
   </a>
 )
 
@@ -191,7 +219,7 @@ const MessageSelection = ({
                   window.getSelection()?.removeAllRanges()
                 }}
               >
-                <ChatCircleText size={14} />
+                <ChatCircleText size={14} aria-hidden="true" />
                 {children}
               </Button>
             </PopoverPrimitive.Popup>

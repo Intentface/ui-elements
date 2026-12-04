@@ -56,18 +56,27 @@ function AttachmentsItem({
   const filename = item.filename ?? 'Attachment'
   const Icon = isPdfAttachment(mediaType) ? File : Paperclip
   return (
-    <div className={cn('td-chat-file', className)}>
+    <div role="listitem" className={cn('td-chat-file', className)}>
       {isImageAttachment(mediaType) ? (
         <HoverCard>
+          {/* A stop of its own, so the larger picture opens for a keyboard
+              as it does for a pointer. */}
           <HoverCardTrigger>
-            <img src={item.url} alt="" />
+            <span
+              className="td-chat-file-thumb"
+              tabIndex={0}
+              role="img"
+              aria-label={`Preview of ${filename}`}
+            >
+              <img src={item.url} alt="" />
+            </span>
           </HoverCardTrigger>
           <HoverCardContent className="td-chat-file-preview">
             <img src={item.url} alt={filename} />
           </HoverCardContent>
         </HoverCard>
       ) : (
-        <Icon size={13} />
+        <Icon size={13} aria-hidden="true" />
       )}
       <FileName name={filename} />
       {item.fileSize != null && (
@@ -85,7 +94,7 @@ const AttachmentsRemove = ({ onRemove, filename }: { onRemove: () => void; filen
     aria-label={filename ? `Remove ${filename}` : 'Remove attachment'}
     onClick={onRemove}
   >
-    <X size={10} weight="bold" />
+    <X size={10} weight="bold" aria-hidden="true" />
   </button>
 )
 
@@ -112,7 +121,11 @@ const AttachmentsError = ({ code }: { code?: AttachmentErrorCode | null }) =>
 
 /** A row of files, on a sent message or anywhere else. */
 const AttachmentsRoot = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <AttachmentsPrimitive.Root className={cn('td-chat-files', className)}>
+  <AttachmentsPrimitive.Root
+    role="list"
+    aria-label="Attachments"
+    className={cn('td-chat-files', className)}
+  >
     {children}
   </AttachmentsPrimitive.Root>
 )

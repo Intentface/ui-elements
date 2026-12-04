@@ -1,9 +1,12 @@
+import { scrollRegion } from '@/components/view/scroll-region'
 import { funnelStages } from '@shared/lib/genui/analytics'
 import {
   type NumberFormat,
   shapeCell,
   sharePercent,
 } from '@shared/lib/genui/catalog'
+
+const funnelScroll = scrollRegion('Funnel, scrolls sideways')
 
 interface FunnelProps {
   data: Record<string, unknown>[]
@@ -27,7 +30,7 @@ export function Funnel({ data, label, value, ...style }: FunnelProps) {
   // funnel that widens (a count that grew) must not overflow its cell.
   const widest = Math.max(...stages.map((stage) => stage.value))
   return (
-    <div className="td-funnel">
+    <div className="td-funnel" ref={funnelScroll}>
       <table>
         <thead>
           <tr>

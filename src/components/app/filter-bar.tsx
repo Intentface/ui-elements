@@ -38,7 +38,12 @@ function FilterChip<Row>({ filter, field, fresh, onChange, onRemove }: ChipProps
   return (
     <span className="td-filter-chip" role="group" aria-label={`${field.label} ${operator} ${value}`}>
       <span className="td-filter-part td-filter-field">
-        {field.icon}
+        {/* The label names the field; its icon repeats it for the eye. */}
+        {field.icon && (
+          <span aria-hidden="true" className="contents">
+            {field.icon}
+          </span>
+        )}
         <span className="td-ink">{field.label}</span>
       </span>
       <button
@@ -98,7 +103,7 @@ function FilterChip<Row>({ filter, field, fresh, onChange, onRemove }: ChipProps
           <PopoverTrigger render={valueButton}>
             <span className="td-ink">{value}</span>
           </PopoverTrigger>
-          <PopoverContent className="td-filter-text">
+          <PopoverContent className="td-filter-text" aria-label={`${field.label} ${operator}`}>
             <Input
               autoFocus
               aria-label={`${field.label} ${operator}`}
@@ -115,7 +120,7 @@ function FilterChip<Row>({ filter, field, fresh, onChange, onRemove }: ChipProps
         aria-label={`Remove filter: ${field.label}`}
         onClick={onRemove}
       >
-        <X size={12} />
+        <X size={12} aria-hidden="true" />
       </button>
     </span>
   )
@@ -148,9 +153,18 @@ export function FilterBar<Row>({
   const unused = fields.filter((field) => !value.some((filter) => filter.field === field.id))
   const replace = (next: Filter) =>
     onChange(value.map((filter) => (filter.field === next.field ? next : filter)))
+  const bar = React.useRef<HTMLDivElement>(null)
+  // A chip's remove button and Clear go with what they remove. Focus is
+  // handed to the button that adds a filter, or it would fall back to the
+  // page and the next Tab would start from its top.
+  const handBack = () =>
+    requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return
+      bar.current?.querySelector<HTMLElement>('.td-filter-add')?.focus()
+    })
 
   return (
-    <div className={cn('td-filter-bar', className)} data-td-component="filter-bar">
+    <div ref={bar} className={cn('td-filter-bar', className)} data-td-component="filter-bar">
       {value.map((filter) => {
         const field = fields.find((candidate) => candidate.id === filter.field)
         if (!field) return null
@@ -161,7 +175,10 @@ export function FilterBar<Row>({
             field={field}
             fresh={fresh === filter.field && field.kind !== FilterKind.Flag}
             onChange={replace}
-            onRemove={() => onChange(value.filter((other) => other.field !== filter.field))}
+            onRemove={() => {
+              onChange(value.filter((other) => other.field !== filter.field))
+              handBack()
+            }}
           />
         )
       })}
@@ -179,14 +196,22 @@ export function FilterBar<Row>({
           }}
           trigger={
             <button type="button" className="td-btn td-btn-ghost td-btn-sm td-filter-add">
-              <Funnel size={14} />
+              <Funnel size={14} aria-hidden="true" />
               <span className="td-ink">{addLabel}</span>
             </button>
           }
         />
       )}
       {value.length > 0 && (
-        <button type="button" className="td-btn td-btn-ghost td-btn-sm td-filter-add" onClick={() => onChange([])}>
+        <button
+          type="button"
+          className="td-btn td-btn-ghost td-btn-sm td-filter-clear"
+          aria-label="Clear all filters"
+          onClick={() => {
+            onChange([])
+            handBack()
+          }}
+        >
           <span className="td-ink">Clear</span>
         </button>
       )}

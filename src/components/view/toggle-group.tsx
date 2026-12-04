@@ -10,6 +10,9 @@ interface ToggleGroupProps {
   onValueChange?: (value: string | string[]) => void
   children: React.ReactNode
   className?: string
+  /** What the choices are of: the group's name for a screen reader. */
+  'aria-label'?: string
+  'aria-labelledby'?: string
 }
 
 interface ToggleGroupItemProps
@@ -37,6 +40,8 @@ export function ToggleGroup({
   onValueChange,
   children,
   className,
+  'aria-label': ariaLabel,
+  'aria-labelledby': labelledBy,
 }: ToggleGroupProps) {
   const [internalValue, setInternalValue] = React.useState<Set<string>>(() => {
     const init = controlledValue ?? defaultValue
@@ -73,6 +78,8 @@ export function ToggleGroup({
       <div
         ref={type === 'single' ? trackPressed : undefined}
         role="group"
+        aria-label={ariaLabel}
+        aria-labelledby={labelledBy}
         className={cn('td-toggle-group', className)}
         data-slide={type === 'single' ? '' : undefined}
       >

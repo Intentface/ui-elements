@@ -31,6 +31,8 @@ text reads best on, which fills inputs, selects and checkboxes.
 `--td-on-primary` is derived the same way: of the page and the ink, the one
 that reads best on the primary fill, so a mid-blue button gets white text and
 a pale one dark text, in either mode.
+`--td-focus` is derived too: the accent where it stands 3:1 off the page,
+else the ink, so the focus ring can be found under any accent.
 
 **Typography**: `--td-heading-font`, `--td-body-font`, `--td-secondary-font`,
 `--td-heading-weight`, `--td-body-weight`, and the sizes `--td-h1`, `--td-h2`,

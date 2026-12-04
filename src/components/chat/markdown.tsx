@@ -23,15 +23,20 @@ const components: Components = {
       return (
         <a href={href} target="_blank" rel="noopener noreferrer" className="td-chat-cite">
           {domain}
+          <span className="sr-only"> (opens in a new tab)</span>
         </a>
       )
     }
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" {...props}>
         {children}
+        <span className="sr-only"> (opens in a new tab)</span>
       </a>
     )
   },
+  // A long line scrolls sideways inside its block: a stop, so a keyboard can
+  // scroll what a pointer can.
+  pre: ({ node: _node, ...props }) => <pre tabIndex={0} {...props} />,
 }
 
 const PLUGINS = [remarkGfm]

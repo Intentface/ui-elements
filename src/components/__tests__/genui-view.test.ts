@@ -790,7 +790,7 @@ describe('DataTable', () => {
   it('pages, searches and sorts locally', async () => {
     await render(spec, { rows })
     expect(bodyRows()).toHaveLength(10)
-    expect(container.querySelector('[aria-label="pagination"]')).not.toBeNull()
+    expect(container.querySelector('[aria-label="Pagination"]')).not.toBeNull()
     expect(text()).toContain('30 rows')
 
     const input = container.querySelector(
@@ -808,7 +808,7 @@ describe('DataTable', () => {
     expect(bodyRows()).toHaveLength(10)
     expect(text()).toContain('10 of 30 rows')
     expect(bodyRows()[0]?.textContent).toContain('Row 20')
-    expect(container.querySelector('[aria-label="pagination"]')).toBeNull()
+    expect(container.querySelector('[aria-label="Pagination"]')).toBeNull()
 
     const scoreHeader = [...container.querySelectorAll('th button')].find((b) =>
       b.textContent?.startsWith('Score'),
@@ -856,7 +856,8 @@ describe('DataTable', () => {
   it('gathers rows under a heading per group, without paging', async () => {
     await render(grouped, {})
     // First-arrival order, each with its row count; blanks get their own.
-    expect(groupHeadings()).toEqual(['Red2', 'Blue9', 'None1'])
+    // The count carries its unit for a screen reader ("2 rows").
+    expect(groupHeadings()).toEqual(['Red2 rows', 'Blue9 rows', 'None1 row'])
     // The group column is the heading, not a column.
     expect(
       [...container.querySelectorAll('thead th')].map((th) => th.textContent),
@@ -865,7 +866,7 @@ describe('DataTable', () => {
     expect(
       container.querySelectorAll('tbody tr:not(.td-data-table-group)'),
     ).toHaveLength(12)
-    expect(container.querySelector('[aria-label="pagination"]')).toBeNull()
+    expect(container.querySelector('[aria-label="Pagination"]')).toBeNull()
   })
 
   it('folds a group, and sorts inside each group', async () => {
@@ -884,7 +885,7 @@ describe('DataTable', () => {
     click(scoreHeader)
     click(scoreHeader)
     // Descending by score, yet Red still leads: groups hold their order.
-    expect(groupHeadings()[0]).toBe('Red2')
+    expect(groupHeadings()[0]).toBe('Red2 rows')
     const redRows = container
       .querySelector('tbody')
       ?.querySelectorAll('tr:not(.td-data-table-group)')
@@ -1104,16 +1105,18 @@ describe('a view written by a chat tool call', () => {
     expect(container.querySelector('.td-wait')).not.toBeNull()
   })
 
-  it('draws a container at once, while it is the element being written', async () => {
-    const grid = {
-      root: 'page',
-      elements: {
-        page: { type: 'Stack', props: {}, children: ['grid'] },
-        // The last element: still being written, and naming two tiles.
-        grid: { type: 'Grid', props: { columns: 2 }, children: ['one', 'two'] },
-      },
+  it('lands a container whole, once the next element starts', async () => {
+    const elements = {
+      page: { type: 'Stack', props: {}, children: ['grid'] },
+      grid: { type: 'Grid', props: { columns: 2 }, children: ['one', 'two'] },
     }
-    await renderProps({ spec: grid, data: {}, streaming: true })
+    // The last element: still being written, so it waits as one skeleton.
+    await renderProps({ spec: { root: 'page', elements }, data: {}, streaming: true })
+    expect(container.querySelectorAll('.genui-slot')).toHaveLength(2)
+    expect(container.querySelectorAll('.td-wait')).toHaveLength(1)
+
+    const next = { ...elements, one: { type: 'Metric', props: {} } }
+    await renderProps({ spec: { root: 'page', elements: next }, data: {}, streaming: true })
     // The page, the grid, and a slot for each tile it names.
     expect(container.querySelectorAll('.genui-slot')).toHaveLength(4)
     expect(container.querySelectorAll('.td-wait')).toHaveLength(2)

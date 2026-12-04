@@ -26,7 +26,10 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/view'
+import { scrollRegion } from '@/components/view/scroll-region'
 import { ToneBadge } from './tone-badge'
+
+const tableScroll = scrollRegion('Table, scrolls sideways')
 
 const DEFAULT_PAGE_SIZE = 25
 
@@ -385,7 +388,7 @@ export function GenUiDataTable({
                 setPage(1)
               }}
             >
-              <TabsList>
+              <TabsList aria-label={`Filter by ${filterBy}`}>
                 <TabsTrigger value={ALL}>All</TabsTrigger>
                 {filters.map((value) => (
                   <TabsTrigger key={value} value={`v:${value}`}>
@@ -395,7 +398,8 @@ export function GenUiDataTable({
               </TabsList>
             </Tabs>
           ) : (
-            <span className="td-data-table-count">
+            // A status: the count after a search is said as it changes.
+            <span className="td-data-table-count" role="status">
               {query.trim()
                 ? `${visible.length} of ${cells.length} rows`
                 : `${cells.length} ${cells.length === 1 ? 'row' : 'rows'}`}
@@ -405,6 +409,7 @@ export function GenUiDataTable({
             <div className="relative w-56 max-w-full">
               <MagnifyingGlass
                 size={14}
+                aria-hidden="true"
                 className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 text-(--td-text-muted)"
               />
               {/* Inline, not `pl-8`: the widget CSS sits in `td-base`, which
@@ -427,7 +432,7 @@ export function GenUiDataTable({
       {/* A table wider than its place scrolls sideways under a fade on the
           edge that has more (the app's scroll-fade: scroll-driven, so a table
           that fits has none). */}
-      <div className="td-data-table-scroll scroll-fade-x">
+      <div className="td-data-table-scroll scroll-fade-x" ref={tableScroll}>
         <table>
           <thead>
             <tr>
@@ -437,6 +442,7 @@ export function GenUiDataTable({
                 return (
                   <th
                     key={key}
+                    scope="col"
                     data-numeric={numeric[index] || undefined}
                     aria-sort={
                       sorted
@@ -454,6 +460,7 @@ export function GenUiDataTable({
                       >
                         {key}
                         <span
+                          aria-hidden="true"
                           className="td-data-table-sort-mark"
                           data-sorted={sorted ? true : undefined}
                         >
@@ -491,6 +498,7 @@ export function GenUiDataTable({
                         <CaretRight
                           size={10}
                           weight="bold"
+                          aria-hidden="true"
                           className="td-data-table-group-caret"
                         />
                         <span className={cn(!group.label && 'italic')}>
@@ -498,6 +506,9 @@ export function GenUiDataTable({
                         </span>
                         <span className="td-data-table-group-count">
                           {group.rows.length}
+                          <span className="sr-only">
+                            {group.rows.length === 1 ? ' row' : ' rows'}
+                          </span>
                         </span>
                       </button>
                     </th>
@@ -512,7 +523,7 @@ export function GenUiDataTable({
         </table>
       </div>
       {visible.length === 0 && (
-        <p className="td-data-table-empty">
+        <p className="td-data-table-empty" role="status">
           {query ? 'No matching rows.' : 'No rows.'}
         </p>
       )}

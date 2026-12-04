@@ -5,5 +5,5 @@ interface SkeletonProps {
 }
 
 export function Skeleton({ className }: SkeletonProps) {
-  return <div className={cn('td-skeleton', className)} />
+  return <div aria-hidden="true" className={cn('td-skeleton', className)} />
 }

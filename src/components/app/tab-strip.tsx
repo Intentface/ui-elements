@@ -41,6 +41,9 @@ function TabStripRoot({
         ref={setOrigin}
         className={cn('td-tabstrip', className)}
         data-peek={peek ? '' : undefined}
+        // With peek a tab floats its preview under the pointer; arrowing
+        // onto a tab floats it for a keyboard.
+        activateOnFocus={peek || undefined}
         data-td-component="tab-strip"
         {...props}
       />
@@ -108,7 +111,7 @@ function TabStripTab({
         // clean edge instead of running into the button.
         <TabsPrimitive.Action className="td-tabstrip-action">
           <TabsPrimitive.Close aria-label="Close tab" className="td-tabstrip-close">
-            <X size={12} />
+            <X size={12} aria-hidden="true" />
           </TabsPrimitive.Close>
         </TabsPrimitive.Action>
       )}

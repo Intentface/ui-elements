@@ -52,6 +52,9 @@ export function Field({
       {note && (
         <p
           id={noteId}
+          // A description is read with the control; an error that appears
+          // after a change has to be said then, not on the next visit.
+          role={error ? 'alert' : undefined}
           className="td-field-note"
           data-error={error ? '' : undefined}
         >

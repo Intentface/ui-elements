@@ -322,7 +322,7 @@ describe('Heatmap', () => {
       ['Evening', 'row'],
     ])
     const cells = [...container.querySelectorAll('tbody td')]
-    expect(cells.map((td) => td.textContent)).toEqual(['10', '30', '20', ''])
+    expect(cells.map((td) => td.textContent)).toEqual(['10', '30', '20', 'No value'])
     expect(cells.slice(0, 3).map(heat)).toEqual(['6%', '58%', '32%'])
     // A cell the data never named is marked empty, not shaded as a zero.
     expect(cells[3].hasAttribute('data-empty')).toBe(true)

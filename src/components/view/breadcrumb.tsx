@@ -19,7 +19,7 @@ interface BreadcrumbSeparatorProps {
 
 export function Breadcrumb({ children, className }: BreadcrumbProps) {
   return (
-    <nav aria-label="breadcrumb" className={cn('td-breadcrumb', className)}>
+    <nav aria-label="Breadcrumb" className={cn('td-breadcrumb', className)}>
       <ol className="td-breadcrumb-list">{children}</ol>
     </nav>
   )
@@ -32,6 +32,7 @@ export function BreadcrumbItem({
 }: BreadcrumbItemProps) {
   return (
     <li
+      aria-current={active ? 'page' : undefined}
       className={cn(
         'td-breadcrumb-item',
         active && 'td-breadcrumb-item-active',
@@ -48,7 +49,7 @@ export function BreadcrumbSeparator({
   className,
 }: BreadcrumbSeparatorProps) {
   return (
-    <li aria-hidden className={cn('td-breadcrumb-sep', className)}>
+    <li aria-hidden="true" className={cn('td-breadcrumb-sep', className)}>
       {children ?? '/'}
     </li>
   )

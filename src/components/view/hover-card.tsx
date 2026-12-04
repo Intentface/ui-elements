@@ -21,6 +21,11 @@ const HoverCardContext = React.createContext<{
   setOpen: (open: boolean) => void
 }>({ open: false, setOpen: () => {} })
 
+/**
+ * A card that opens beside what it is about. It opens for a pointer and for
+ * keyboard focus alike, stays while either is on the trigger or the card, and
+ * Escape puts it away without moving either.
+ */
 export function HoverCard({ children, className }: HoverCardProps) {
   const [open, setOpen] = React.useState(false)
 
@@ -30,6 +35,17 @@ export function HoverCard({ children, className }: HoverCardProps) {
         className={cn('td-hover-card-root', className)}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onBlur={(event) => {
+          // Focus moving within the root (trigger to card) keeps it open.
+          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && open) {
+            event.stopPropagation()
+            setOpen(false)
+          }
+        }}
       >
         {children}
       </div>

@@ -14,6 +14,7 @@ import {
 import * as React from 'react'
 import { ArrowDown, ArrowUp } from '@/components/icons'
 import { Checkbox } from '@/components/view/checkbox'
+import { scrollRegion } from '@/components/view/scroll-region'
 import { cn } from '@/lib/utils'
 
 /**
@@ -73,6 +74,8 @@ export interface DataGridProps<Row> {
   maxHeight?: string
   className?: string
   'aria-label'?: string
+  /** What a row is called, for its checkbox: "Select Northwind". */
+  getRowLabel?: (row: Row) => string
 }
 
 const features = tableFeatures({
@@ -91,7 +94,10 @@ function compare(a: SortValue, b: SortValue): number {
   return collator.compare(String(a ?? ''), String(b ?? ''))
 }
 
-const INTERACTIVE = 'button, a, input, select, textarea, [role="checkbox"], [role="menuitem"]'
+const INTERACTIVE = 'button, a, input, select, textarea, label, [role="checkbox"], [role="menuitem"], [role="separator"]'
+/** How far an arrow key moves a column's edge, in pixels. */
+const RESIZE_STEP = 16
+const gridScroll = scrollRegion('Table, scrolls')
 const SELECT_WIDTH = 40
 
 export function DataGrid<Row extends RowData>({
@@ -109,7 +115,9 @@ export function DataGrid<Row extends RowData>({
   maxHeight,
   className,
   'aria-label': ariaLabel,
+  getRowLabel,
 }: DataGridProps<Row>) {
+  const headId = React.useId()
   const [sorting, setSorting] = React.useState<SortingState>(defaultSort ? [defaultSort] : [])
   const [ownSelection, setOwnSelection] = React.useState<RowSelectionState>({})
   const rowSelection = React.useMemo(
@@ -165,6 +173,7 @@ export function DataGrid<Row extends RowData>({
       className={cn('td-grid', className)}
       data-td-component="data-grid"
       style={maxHeight ? { maxHeight } : undefined}
+      ref={gridScroll}
     >
       <table aria-label={ariaLabel} style={{ width }}>
         <colgroup>
@@ -176,7 +185,7 @@ export function DataGrid<Row extends RowData>({
         <thead>
           <tr>
             {selectable && (
-              <th className="td-grid-select">
+              <th scope="col" className="td-grid-select">
                 <Checkbox
                   aria-label="Select all rows"
                   checked={allPicked && body.length > 0}
@@ -192,6 +201,7 @@ export function DataGrid<Row extends RowData>({
               return (
                 <th
                   key={header.id}
+                  scope="col"
                   data-align={column?.align}
                   aria-sort={sorted ? (sorted === 'desc' ? 'descending' : 'ascending') : undefined}
                 >
@@ -201,19 +211,45 @@ export function DataGrid<Row extends RowData>({
                       className="td-grid-sort"
                       onClick={header.column.getToggleSortingHandler()}
                     >
-                      <span className="td-grid-head">{column?.header}</span>
-                      <span className="td-grid-sort-mark" data-sorted={sorted ? '' : undefined}>
+                      <span className="td-grid-head" id={`${headId}-${header.id}`}>
+                        {column?.header}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="td-grid-sort-mark"
+                        data-sorted={sorted ? '' : undefined}
+                      >
                         <Mark size={12} />
                       </span>
                     </button>
                   ) : (
-                    <span className="td-grid-head">{column?.header}</span>
+                    <span className="td-grid-head" id={`${headId}-${header.id}`}>
+                      {column?.header}
+                    </span>
                   )}
                   {header.column.getCanResize() && (
-                    // A pointer affordance: the width is not something a
-                    // keyboard reader needs in order to read the table.
+                    // Cells clip to their column, so the width decides what
+                    // can be read: the arrow keys move the edge as a drag
+                    // does, and Enter puts it back.
                     <span
-                      aria-hidden="true"
+                      role="separator"
+                      aria-orientation="vertical"
+                      aria-labelledby={`${headId}-${header.id}`}
+                      aria-valuenow={Math.round(header.getSize())}
+                      aria-valuemin={column?.minWidth ?? 64}
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        const by =
+                          event.key === 'ArrowRight' ? RESIZE_STEP : event.key === 'ArrowLeft' ? -RESIZE_STEP : 0
+                        if (by) {
+                          event.preventDefault()
+                          const size = Math.max(column?.minWidth ?? 64, header.getSize() + by)
+                          table.setColumnSizing((sizes) => ({ ...sizes, [header.column.id]: size }))
+                        } else if (event.key === 'Enter') {
+                          event.preventDefault()
+                          header.column.resetSize()
+                        }
+                      }}
                       className="td-grid-resizer"
                       data-resizing={header.column.getIsResizing() ? '' : undefined}
                       onMouseDown={header.getResizeHandler()}
@@ -234,6 +270,7 @@ export function DataGrid<Row extends RowData>({
                 key={row.id}
                 data-selected={picked ? '' : undefined}
                 data-active={row.id === activeRowId ? '' : undefined}
+                aria-current={row.id === activeRowId ? 'true' : undefined}
                 data-pressable={onRowClick ? '' : undefined}
                 tabIndex={onRowClick ? 0 : undefined}
                 onClick={
@@ -256,7 +293,9 @@ export function DataGrid<Row extends RowData>({
                 {selectable && (
                   <td className="td-grid-select">
                     <Checkbox
-                      aria-label="Select row"
+                      aria-label={
+                        getRowLabel ? `Select ${getRowLabel(row.original)}` : `Select row ${row.index + 1}`
+                      }
                       checked={picked}
                       onChange={(on) => row.toggleSelected(on)}
                     />

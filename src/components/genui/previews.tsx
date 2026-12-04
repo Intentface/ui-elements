@@ -175,7 +175,7 @@ export function EmailPreview({
   ].filter((line): line is [string, string] => Boolean(line[1]))
   const mailto = mailtoHref({ to, cc, subject, body })
   return (
-    <article className="td-preview td-email">
+    <article className="td-preview td-email" aria-label={`Email draft: ${subject}`}>
       <header className="td-preview-head">
         {from && <Avatar name={from} />}
         <div className="min-w-0 flex-1">
@@ -238,7 +238,11 @@ export function ChatMessage({
   // Only Teams gives a post a headline.
   const headline = platform === ChatPlatform.Slack ? undefined : subject
   return (
-    <article className="td-preview td-message" data-platform={platform}>
+    <article
+      className="td-preview td-message"
+      data-platform={platform}
+      aria-label={`${platform ? `${CHAT_PLATFORMS[platform].name} message` : 'Message'} draft from ${author}`}
+    >
       <div className="td-preview-head">
         <Avatar name={author} />
         {/* The words start under the name, as they do in a channel. */}
@@ -302,6 +306,7 @@ export function SocialPost({
   text,
 }: SocialPostProps) {
   const [expanded, setExpanded] = React.useState(false)
+  const bodyId = React.useId()
   const { name, limit } = SOCIAL_PLATFORMS[platform]
   const Icon = PLATFORM_ICON[platform]
   // Characters as a reader counts them. X weighs some differently (a link is
@@ -316,7 +321,7 @@ export function SocialPost({
     (length > LINKEDIN_FOLD_CHARACTERS ||
       text.split('\n').length > LINKEDIN_FOLD_LINES)
   return (
-    <article className="td-preview td-post">
+    <article className="td-preview td-post" aria-label={`${name} post draft by ${author}`}>
       <header className="td-preview-head">
         <Avatar name={author} />
         <div className="min-w-0 flex-1">
@@ -339,6 +344,7 @@ export function SocialPost({
         </div>
       </header>
       <div
+        id={bodyId}
         className="td-preview-body"
         data-folded={(folds && !expanded) || undefined}
       >
@@ -349,14 +355,22 @@ export function SocialPost({
           type="button"
           className="td-post-more"
           aria-expanded={expanded}
+          aria-controls={bodyId}
           onClick={() => setExpanded((prev) => !prev)}
         >
+          {/* "more" alone says nothing out of its place. */}
+          <span className="sr-only">Show </span>
           {expanded ? 'less' : 'more'}
+          <span className="sr-only"> of the post</span>
         </button>
       )}
       {nearLimit && (
         <div className="td-post-count" data-over={length > limit || undefined}>
           {length.toLocaleString()} / {limit.toLocaleString()}
+          <span className="sr-only">
+            {' '}
+            characters{length > limit ? ', over the limit' : ''}
+          </span>
         </div>
       )}
     </article>

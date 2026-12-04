@@ -459,7 +459,7 @@ describe('the app CSS', () => {
     const literal = rules.match(/(?:padding|gap|margin)(?:-[a-z]+)?:\s*[^;]*\d(?:rem|px)[^;]*;/g) ?? []
     // Fixed where it is a size and not spacing: a scroller's bleed for a
     // ring, half an icon (where a rail hangs), a close button's own width.
-    const sizes = ['3px', '0.4375rem', '1.25rem']
+    const sizes = ['3px', '0.4375rem', '1.5rem']
     expect(literal.filter((rule) => !sizes.some((size) => rule.includes(size)))).toEqual([])
   })
 })

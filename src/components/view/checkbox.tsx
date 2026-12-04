@@ -12,6 +12,12 @@ interface CheckboxProps {
   indeterminate?: boolean
   /** Its name when there is no visible label, as in a table row. */
   'aria-label'?: string
+  /** What a `Field` wires in: its label's target, its note, its error. */
+  id?: string
+  'aria-labelledby'?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: React.AriaAttributes['aria-invalid']
+  required?: boolean
   className?: string
 }
 
@@ -23,6 +29,11 @@ export function Checkbox({
   label,
   indeterminate = false,
   'aria-label': ariaLabel,
+  id,
+  'aria-labelledby': labelledBy,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
+  required,
   className,
 }: CheckboxProps) {
   const [internalChecked, setInternalChecked] = React.useState(defaultChecked)
@@ -46,15 +57,26 @@ export function Checkbox({
       className={cn('td-checkbox-label', disabled && 'opacity-50', className)}
     >
       <button
+        // Never a form's submit button, which is what a bare button is.
+        type="button"
         role="checkbox"
+        id={id}
         aria-checked={indeterminate ? 'mixed' : checked}
         aria-label={ariaLabel}
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
+        aria-required={required || undefined}
         disabled={disabled}
         onClick={handleChange}
         className={cn('td-checkbox', (checked || indeterminate) && 'td-checkbox-checked')}
         data-touched={touched ? '' : undefined}
       >
-        {indeterminate ? <Minus size={12} /> : checked && <Check size={12} />}
+        {indeterminate ? (
+          <Minus size={12} aria-hidden="true" />
+        ) : (
+          checked && <Check size={12} aria-hidden="true" />
+        )}
       </button>
       {label && <span className="td-checkbox-text">{label}</span>}
     </label>

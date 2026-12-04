@@ -137,6 +137,17 @@ interface TooltipEntry {
  * layer on, the card is always rendered, empty until a point is active (the
  * library hides it then).
  */
+/**
+ * A chart's name, for a reader who cannot see it: what kind it is, what it
+ * measures and against what. The chart library makes the plot a keyboard
+ * stop whose arrow keys step through the points, but gives it no name, so
+ * without this a screen reader lands on an unnamed "application".
+ */
+export const chartName = (what: string, measures: readonly string[], by?: string, count?: number) =>
+  `${what} of ${measures.join(', ')}${by ? ` by ${by}` : ''}` +
+  (count === undefined ? '' : `, ${count} ${count === 1 ? 'point' : 'points'}`) +
+  '. Arrow keys read the values.'
+
 export const liveRegion = (on: boolean | undefined) =>
   on ? ({ role: 'status', 'aria-live': 'assertive' } as const) : {}
 
@@ -587,7 +598,11 @@ export function GenUiChart({
 
   if (kind === ChartKind.Pie) {
     return (
-      <div className="td-chart td-chart-pie">
+      <div
+        className="td-chart td-chart-pie"
+        role="group"
+        aria-label={chartName('Pie chart', [series[0]], x, data.length)}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -631,6 +646,8 @@ export function GenUiChart({
   return (
     <div
       className="td-chart"
+      role="group"
+      aria-label={chartName(`${kind[0].toUpperCase()}${kind.slice(1)} chart`, series, x, data.length)}
       // Bars on their side need a line each: the chart grows with its rows
       // instead of squeezing them into the height of an upright one.
       style={
@@ -981,7 +998,11 @@ export function GenUiScatter({
   const groups = scatterGroups(data, { x, y, groupBy })
   const keys = [...new Set([x, y, ...(sizeBy ? [sizeBy] : [])])]
   return (
-    <div className="td-chart td-chart-scatter">
+    <div
+      className="td-chart td-chart-scatter"
+      role="group"
+      aria-label={chartName('Scatter plot', [y], x, data.length)}
+    >
       {/* Each axis is named in words: two unnamed number lines say nothing
           about which measure is which. */}
       <div className="td-chart-axis" data-axis="y">

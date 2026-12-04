@@ -2,6 +2,7 @@ import type { Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { HTTP_URL } from '@shared/lib/genui/catalog'
 import { Markdown } from '@/components/chat/markdown'
+import { NewTab } from './said'
 
 /** The part of a Markdown syntax tree this file reads. */
 interface MdNode {
@@ -47,6 +48,7 @@ const COMPONENTS: Components = {
     href && HTTP_URL.test(href) ? (
       <a href={href} target="_blank" rel="noopener noreferrer">
         {children}
+        <NewTab />
       </a>
     ) : (
       <>{children}</>

@@ -7,16 +7,23 @@ interface AlertProps {
   variant?: AlertVariant
   children: React.ReactNode
   className?: string
+  /**
+   * How it is announced. `alert` (the default) interrupts, for something that
+   * just went wrong; `status` waits its turn, for news that can; `note` is
+   * not announced at all, for a notice that is part of the page as it opens.
+   */
+  role?: 'alert' | 'status' | 'note'
 }
 
 export function Alert({
   variant = 'default',
   children,
   className,
+  role = 'alert',
 }: AlertProps) {
   return (
     <div
-      role="alert"
+      role={role}
       className={cn(
         'td-alert',
         variant === 'destructive' && 'td-alert-destructive',

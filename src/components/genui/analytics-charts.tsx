@@ -12,7 +12,7 @@ import {
   type NumberFormat,
   shapeCell,
 } from '@shared/lib/genui/catalog'
-import { DRAW, GenUiChart, liveRegion } from './chart'
+import { chartName, DRAW, GenUiChart, liveRegion } from './chart'
 import { GenUiDataTable } from './data-table'
 
 interface NumberStyle {
@@ -140,7 +140,11 @@ export function GenUiTreemap({
     })),
   }))
   return (
-    <div className="td-chart td-chart-treemap">
+    <div
+      className="td-chart td-chart-treemap"
+      role="group"
+      aria-label={chartName('Treemap', [value], label)}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <Treemap
           data={tree}
@@ -243,7 +247,11 @@ export function GenUiFlow({ data, from, to, value, ...style }: FlowProps) {
     )
   }
   return (
-    <div className="td-chart td-chart-flow">
+    <div
+      className="td-chart td-chart-flow"
+      role="group"
+      aria-label={chartName('Flow diagram', [value], `${from} to ${to}`)}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <Sankey
           data={{

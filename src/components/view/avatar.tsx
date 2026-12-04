@@ -32,9 +32,18 @@ export function Avatar({
     <div
       className={cn('td-avatar', sizeStyles[size], className)}
       data-td-component="avatar"
+      // Initials stand in for the picture, so they carry its name: "AL" read
+      // out letter by letter names nobody. With no `alt` it is decoration.
+      {...(showFallback
+        ? alt
+          ? { role: 'img', 'aria-label': alt }
+          : { 'aria-hidden': true }
+        : {})}
     >
       {showFallback ? (
-        <span className="td-avatar-fallback">{initials}</span>
+        <span className="td-avatar-fallback" aria-hidden="true">
+          {initials}
+        </span>
       ) : (
         <img
           src={src}

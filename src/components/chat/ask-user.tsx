@@ -30,13 +30,13 @@ function styled<P extends object>(Part: (props: P) => ReactNode, name: string) {
 
 const AskUserPrevious = (props: ComponentProps<typeof AskUserPrimitive.Previous>) => (
   <AskUserPrimitive.Previous {...props}>
-    <CaretLeft size={14} />
+    <CaretLeft size={14} aria-hidden="true" />
   </AskUserPrimitive.Previous>
 )
 
 const AskUserNext = (props: ComponentProps<typeof AskUserPrimitive.Next>) => (
   <AskUserPrimitive.Next {...props}>
-    <CaretRight size={14} />
+    <CaretRight size={14} aria-hidden="true" />
   </AskUserPrimitive.Next>
 )
 
@@ -90,7 +90,7 @@ const AskUserSummary = ({
     >
       {questions.map((q) => (
         <div key={q.question} className="td-chat-answered">
-          <Question size={15} />
+          <Question size={15} aria-hidden="true" />
           <div>
             <b>{q.question}</b>
             <span>{answers[q.question] ?? '—'}</span>

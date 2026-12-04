@@ -139,7 +139,8 @@ export function GenUiView({
   const declared = React.useMemo(() => declaredChildren(spec), [spec])
   // While streaming, the last element in the spec is the one being written:
   // it waits in its skeleton until the next one starts, so it lands whole
-  // instead of reflowing on every character.
+  // (a container with every child it names) instead of reflowing on every
+  // character.
   const writing = pending === Pending.Stream ? lastElement(spec) : undefined
   // Only a live view is redrawn many times a second; a still one redraws
   // every node on each new spec, which is also what retries a failed one.
@@ -162,16 +163,23 @@ export function GenUiView({
       <TreeStateContext.Provider value={state}>
       <LiveContext.Provider value={live}>
         <PendingContext.Provider value={pending}>
-          {root ? (
-            live ? (
-              <Slot id={root.id} type={root.type} ready={landed(root, writing)}>
+          {live && (root || pending === Pending.Stream) ? (
+            // One slot from the first frame, so the view's own arrival is
+            // eased like any node's.
+            <Slot
+              id={root?.id ?? ROOT}
+              root
+              type={root?.type}
+              ready={root !== undefined && landed(root, writing)}
+            >
+              {root ? (
                 <GenUiNode node={root} signature={signatures.get(root.id)} />
-              </Slot>
-            ) : (
-              <GenUiNode node={root} signature={signatures.get(root.id)} />
-            )
-          ) : pending === Pending.Stream ? (
-            <Placeholder id="" />
+              ) : (
+                <Placeholder id={ROOT} />
+              )}
+            </Slot>
+          ) : root ? (
+            <GenUiNode node={root} signature={signatures.get(root.id)} />
           ) : null}
         </PendingContext.Provider>
       </LiveContext.Provider>
@@ -272,22 +280,33 @@ function GenUiNodeDrawn({ node }: { node: Node; signature: string | undefined })
 }
 
 /* ── Streaming ─────────────────────────────────────────────────────────────
-   While a model writes the spec, the layout stands first: a container's
-   children each hold a slot from the moment the container names them, with a
-   skeleton in it, at the height that slot had the last time if it had one.
-   Once a child's kind is known its skeleton takes that kind's shape, at the
-   size its props so far predict (as many rows as are written) or the size
-   the last one of its kind landed at. A container draws at once, so its own
-   layout stands too. As a node lands, its slot cross-fades the skeleton for
-   the content and eases its height from one to the other. Every change of a
-   slot's size is eased, so nothing below it jumps. */
+   While a model writes the spec, each node holds its place before it is
+   drawn: a slot with a skeleton in it, from the moment its container lands.
+   The skeleton is as near the size of what is coming as is known: the height
+   that slot had the last time, else its kind's shape at the size its props
+   so far predict or the last one of its kind landed at. An element lands
+   whole, when the next one starts: the node blur-fades in over its skeleton,
+   in place. Where the two differ in height, the slot eases what follows it
+   from one to the other; its own box is never held at a height that is not
+   its content's, so nothing is measured mid-move and no size is ever eased
+   from nothing. */
 
-/** How long a slot takes to change height, and how: quick out, long settle. */
-const RESIZE = { duration: 280, easing: 'cubic-bezier(0.2, 0, 0, 1)' } as const
+/**
+ * How what follows a slot moves when the slot changes height: eased at both
+ * ends, and longer the further it has to go, so a tall table landing never
+ * covers more than a few pixels a frame.
+ */
+const RESIZE_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)'
+/** The same, for a move redirected mid-way: it is already at speed. */
+const FOLLOW_EASING = 'cubic-bezier(0.25, 0.5, 0.2, 1)'
+const resizeMs = (distance: number) => between(220 + distance * 0.6, 260, 480)
 const RESIZE_ID = 'genui-resize'
 
 /** How long the skeleton takes to leave from over what landed. */
 const LEAVE_MS = 250
+
+/** What the view's own slot is remembered under before its root is written. */
+const ROOT = ''
 
 /** Each slot's last height, by view and element, for the next time it waits. */
 const heights = new Map<string, number>()
@@ -304,12 +323,12 @@ const isContainer = (type: Node['type']) =>
 
 /**
  * Whether a node of a stream has landed: drawn as itself, not as a skeleton.
- * The element still being written waits, so it lands whole instead of
- * reflowing on every character; a container does not, since what it holds is
- * its children's slots, and the layout should stand as early as it can.
+ * The element still being written waits, so it lands whole: a leaf with all
+ * its rows, a container with a slot for every child it names. Landing a
+ * container on its first child would grow it once per child after.
  */
 function landed(node: Node, writing: string | undefined) {
-  return node.status === 'ready' && (node.id !== writing || isContainer(node.type))
+  return node.status === 'ready' && node.id !== writing
 }
 
 /**
@@ -395,16 +414,24 @@ function declaredChildren(spec: unknown): ReadonlyMap<string, readonly string[]>
 
 /**
  * A node's children, each in its slot: those written, and while streaming a
- * placeholder for each it names that is not written yet. Tabs list only the
- * tabs that exist: a tab without its label is not a tab yet.
+ * placeholder for each it names that is not written yet. Of the tabs of a
+ * Tabs, only the first waits in a placeholder: the rest are out of sight.
  */
 function slotted(node: Node, tree: TreeState, streaming: boolean) {
   const declared = streaming ? tree.declared.get(node.id) : undefined
   const written = new Map(node.children.map((child) => [child.id, child]))
+  const named = declared
+    ? [...declared, ...node.children.map((child) => child.id).filter((id) => !declared.includes(id))]
+    : node.children.map((child) => child.id)
   const ids =
-    declared && node.type !== 'Tabs'
-      ? [...declared, ...node.children.map((child) => child.id).filter((id) => !declared.includes(id))]
-      : node.children.map((child) => child.id)
+    node.type === 'Tabs' && streaming
+      ? // Only the first tab shows, so only it holds a place while it waits:
+        // any other would stand as a block under the tabs until it landed.
+        named.filter((id, i) => {
+          const child = written.get(id)
+          return i === 0 || (child !== undefined && landed(child, tree.writing))
+        })
+      : named.filter((id) => node.type !== 'Tabs' || written.has(id))
   return ids.map((id) => {
     const child = written.get(id)
     return (
@@ -440,9 +467,8 @@ function Placeholder({
 }) {
   const memory = React.useContext(MemoryContext)
   const remembered = heights.get(heightKey(memory, id))
-  // A hidden slot (an inactive tab) measured nothing: no guide to its size.
   const height =
-    remembered !== undefined && remembered >= 8
+    remembered !== undefined
       ? remembered
       : type && !SIZED_BY_PROPS.has(type)
         ? kindHeights.get(type)
@@ -461,85 +487,198 @@ function Placeholder({
   return <NodeSkeleton type={type} props={props} height={height} />
 }
 
+/** The slots whose height is remembered, and what each files it under. */
+const remembering = new WeakMap<Element, (height: number) => void>()
+let sizes: ResizeObserver | undefined
+
 /**
- * Holds one node's place. Whenever what it holds changes kind (an unnamed
- * skeleton, a skeleton in a component's shape, the component), the slot
- * eases from the height it had to the new one. When the component lands, it
- * fades in (CSS, on mount) while a copy of the skeleton it replaces fades
- * out over it, so the slot is never empty in between. The height is the one
- * thing measured, after layout, which is why this is a layout effect.
+ * Remembers a landed slot's height whenever it changes, so what is kept is
+ * the size it settled at, not one it passed through while its children were
+ * still arriving.
+ */
+function remember(slot: Element, record: (height: number) => void) {
+  if (typeof ResizeObserver !== 'function') return undefined
+  sizes ??= new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height
+      // A hidden slot (an inactive tab) measures nothing: no guide to its size.
+      if (height >= 8) remembering.get(entry.target)?.(height)
+    }
+  })
+  remembering.set(slot, record)
+  sizes.observe(slot)
+  return () => {
+    remembering.delete(slot)
+    sizes?.unobserve(slot)
+  }
+}
+
+const pixels = (value: string) => Number.parseFloat(value) || 0
+
+/**
+ * Whether what follows a slot can be eased through the slot's bottom margin.
+ * Where its parent centres it or sets it at the end, a margin would move the
+ * slot itself, so there its size changes at once.
+ */
+function flowsOn(slot: HTMLElement) {
+  const own = getComputedStyle(slot).alignSelf
+  const align =
+    (own === 'auto' || own === 'normal') && slot.parentElement
+      ? getComputedStyle(slot.parentElement).alignItems
+      : own
+  return !/center|end/.test(align)
+}
+
+/**
+ * The height of a slot's own content and its bottom margin, as they are with
+ * no move running and nothing stretching it. A grid row or a flex row makes
+ * a slot as tall as its tallest neighbour, and a move holds its margin off
+ * its resting value, which a stretched slot is taller or shorter for. Read
+ * as they stand, a neighbour landing would look like this slot's own change.
+ * So both are put back for the moment of reading (`!important` outranks a
+ * running animation): the margin at the value it had when last seen at rest.
+ */
+function measure(slot: HTMLElement, moving: boolean, rest = 0) {
+  const held = pixels(getComputedStyle(slot).marginBottom)
+  const parent = slot.parentElement ? getComputedStyle(slot.parentElement) : undefined
+  const stretched =
+    parent !== undefined &&
+    (parent.display.includes('grid') ||
+      (parent.display.includes('flex') && parent.flexDirection.startsWith('row')))
+  if (!moving && !stretched) {
+    return { height: slot.getBoundingClientRect().height, held, rest: held }
+  }
+  if (moving) slot.style.setProperty('margin-bottom', `${rest}px`, 'important')
+  if (stretched) slot.style.setProperty('align-self', 'start', 'important')
+  const height = slot.getBoundingClientRect().height
+  slot.style.removeProperty('margin-bottom')
+  slot.style.removeProperty('align-self')
+  return { height, held, rest: moving ? rest : held }
+}
+
+const moves = (slot: HTMLElement) =>
+  slot.getAnimations().filter((animation) => animation.id === RESIZE_ID)
+
+/**
+ * Eases a change of a slot's height that has already happened. The slot is
+ * its new height at once; its bottom margin starts at the difference and
+ * goes to nothing, so what follows it moves smoothly, and while it grows its
+ * new extent is uncovered at the same pace. A change that arrives mid-move
+ * carries on from where the last one had got to.
+ */
+function ease(
+  slot: HTMLElement,
+  change: number,
+  { height, held, rest }: ReturnType<typeof measure>,
+  running: Animation[],
+) {
+  if (Math.abs(change) < 1) return
+  for (const animation of running) animation.cancel()
+  const offset = held - rest + change
+  if (Math.abs(offset) < 1 || !flowsOn(slot)) return
+  // Sides and top are left open, so a card's shadow is not cut.
+  const covered = (px: number) => `inset(-100vmax -100vmax ${px}px -100vmax)`
+  const hidden = Math.min(-offset, height)
+  const animation = slot.animate(
+    [
+      { marginBottom: `${rest + offset}px`, ...(hidden > 0 && { clipPath: covered(hidden) }) },
+      { marginBottom: `${rest}px`, ...(hidden > 0 && { clipPath: covered(0) }) },
+    ],
+    {
+      duration: resizeMs(Math.abs(offset)),
+      easing: running.length > 0 ? FOLLOW_EASING : RESIZE_EASING,
+    },
+  )
+  animation.id = RESIZE_ID
+}
+
+/**
+ * Holds one node's place. It stands at once, at the size of the skeleton in
+ * it. Whenever what it holds changes height (the skeleton takes a kind's
+ * shape or gains a row, the component lands), what follows it is eased from
+ * the old height to the new. When the component lands, it blur-fades in (CSS,
+ * on mount) while a copy of the skeleton it replaces fades out over it, so
+ * the slot is never empty in between. Once landed, a slot's later changes of
+ * size are its children's, and each of them eases its own. The height is the
+ * one thing measured, after layout, which is why this is a layout effect.
  */
 function Slot({
   id,
+  root = false,
   type,
   ready,
   children,
 }: {
   id: string
+  /** The view's own slot: also remembered for the frames before its root is written. */
+  root?: boolean
   type: Node['type'] | undefined
   ready: boolean
   children: React.ReactNode
 }) {
   const memory = React.useContext(MemoryContext)
-  const ref = React.useRef<HTMLDivElement>(null)
+  const ref = React.useRef<HTMLDivElement | null>(null)
   const phase = ready ? 'ready' : (type ?? '')
   const last = React.useRef<{
     phase: string
+    /** Its content's own height, and the height it stood at. */
     height: number
+    shown: number
+    /** Its bottom margin with no move running. */
+    rest: number
     skeleton: HTMLElement | null
   } | null>(null)
+
+  const attach = React.useCallback(
+    (slot: HTMLDivElement | null) => {
+      ref.current = slot
+      if (!slot || !ready) return undefined
+      return remember(slot, (height) => {
+        heights.set(heightKey(memory, id), height)
+        if (root) heights.set(heightKey(memory, ROOT), height)
+        if (type && !isContainer(type)) kindHeights.set(type, height)
+      })
+    },
+    [ready, memory, id, root, type],
+  )
 
   React.useLayoutEffect(() => {
     const slot = ref.current
     if (!slot) return
     const animated = typeof slot.animate === 'function' && !reducedMotion()
     const before = last.current
-    const changed = before !== null && before.phase !== phase
-    // A resize still running holds the slot at a height that is not its own.
-    const running =
-      typeof slot.getAnimations === 'function'
-        ? slot.getAnimations().filter((animation) => animation.id === RESIZE_ID)
-        : []
-    if (changed) for (const animation of running) animation.cancel()
-    const settled = changed || running.length === 0
-    const height = settled ? slot.getBoundingClientRect().height : (before?.height ?? 0)
+    // Once landed, its later changes of size are its children's.
+    if (before && ready && before.phase === phase) return
+    const running = animated ? moves(slot) : []
+    const shown = slot.getBoundingClientRect().height
+    const measured = measure(slot, running.length > 0, before?.rest)
+    const { height } = measured
     const content = slot.firstElementChild
     last.current = {
       phase,
-      height: settled ? height : (before?.height ?? height),
+      height,
+      shown,
+      rest: measured.rest,
       // Kept while waiting, to fade out over what lands here.
       skeleton:
         !ready && animated && content instanceof HTMLElement
           ? (content.cloneNode(true) as HTMLElement)
           : null,
     }
-    if (ready && settled && height >= 8) {
-      heights.set(heightKey(memory, id), height)
-      if (type) kindHeights.set(type, height)
-    }
-    if (!changed || !animated) return
+    if (!before || !animated) return
 
     if (ready && before.skeleton) {
       const leaving = before.skeleton
       leaving.classList.add('genui-leave')
-      leaving.style.height = `${before.height}px`
+      leaving.style.height = `${before.shown}px`
       slot.append(leaving)
       window.setTimeout(() => leaving.remove(), LEAVE_MS)
     }
-    if (Math.abs(before.height - height) < 1) return
-    slot.style.overflow = 'clip'
-    const animation = slot.animate(
-      [{ height: `${before.height}px` }, { height: `${height}px` }],
-      RESIZE,
-    )
-    animation.id = RESIZE_ID
-    animation.onfinish = animation.oncancel = () => {
-      slot.style.overflow = ''
-    }
+    ease(slot, before.height - height, measured, running)
   })
 
   return (
-    <div ref={ref} className="genui-slot" data-ready={ready ? '' : undefined}>
+    <div ref={attach} className="genui-slot" data-ready={ready ? '' : undefined}>
       {children}
     </div>
   )
@@ -621,22 +760,23 @@ const between = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value))
 
 /**
- * How many rows or lines a skeleton draws: what the props written so far
- * hold, where they hold anything, else a typical few. Never fewer than a
- * couple, so a list whose first row is being written is not one line tall.
+ * How many rows or lines a skeleton draws: a typical few, and more once the
+ * props written so far hold more. Never fewer than it has already shown, so
+ * a list waits at one size and only grows: its first row being written does
+ * not shrink it to a line.
  */
 function predictedCount(type: Node['type'], props: Record<string, unknown> = {}) {
   switch (type) {
     case 'DataTable': {
       const page = typeof props.pageSize === 'number' ? props.pageSize : 10
-      return between(lengthOf(props.rows) || 4, 3, page)
+      return between(lengthOf(props.rows), Math.min(4, page), page)
     }
     case 'List':
-      return between(lengthOf(props.rows) || lengthOf(props.items) || 3, 2, 12)
+      return between(lengthOf(props.rows) || lengthOf(props.items), 3, 12)
     case 'KeyValue':
     case 'Timeline':
     case 'Checklist':
-      return between(lengthOf(props.items) || 3, 2, 12)
+      return between(lengthOf(props.items), 3, 12)
     case 'Text':
     case 'Statement': {
       const text = typeof props.text === 'string' ? props.text : ''

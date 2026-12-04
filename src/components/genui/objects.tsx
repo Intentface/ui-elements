@@ -15,6 +15,10 @@ import {
   Tone,
 } from '@shared/lib/genui/catalog'
 import { CopyButton, initials } from './previews'
+import { scrollRegion } from '@/components/view/scroll-region'
+import { NewTab } from './said'
+
+const compareScroll = scrollRegion('Comparison, scrolls sideways')
 import { ToneBadge } from './tone-badge'
 
 interface PageHeaderProps {
@@ -70,7 +74,10 @@ export function Spark({ kind, values, highlight, tone, label }: SparkProps) {
   const at = scale(values)
   const frame = {
     role: 'img',
-    'aria-label': label ?? `${values.length} values`,
+    // Unnamed, it says at least what a glance gives: how many, and between what.
+    'aria-label':
+      label ??
+      `${values.length} values, from ${Math.min(...values)} to ${Math.max(...values)}`,
     'data-tone': tone && tone !== Tone.Neutral ? tone : undefined,
     // Its width follows how many values it has, so eight bars sit together
     // rather than spread across a page.
@@ -237,7 +244,9 @@ interface ChecklistProps {
 
 export function Checklist({ items }: ChecklistProps) {
   return (
-    <ul className="td-checklist">
+    // Named a list again: a list drawn without markers is not announced as
+    // one by every screen reader.
+    <ul className="td-checklist" role="list">
       {items.map((item, i) => {
         const done = Boolean(item.done)
         return (
@@ -281,7 +290,7 @@ function comparisonCell(value: ComparisonValue | undefined) {
 
 export function Comparison({ criteria, options }: ComparisonProps) {
   return (
-    <div className="td-compare">
+    <div className="td-compare" ref={compareScroll}>
       <table>
         <thead>
           <tr>
@@ -335,7 +344,10 @@ export function Profile({
   facts,
 }: ProfileProps) {
   return (
-    <article className="td-object td-profile">
+    <article
+      className="td-object td-profile"
+      aria-label={`${kind === ProfileKind.Company ? 'Company' : 'Person'}: ${name}`}
+    >
       <header className="td-object-head">
         {/* A person is a circle, a company a tile: the shape says which. */}
         <span
@@ -414,6 +426,7 @@ export function LinkCard({ url, title, description, source }: LinkCardProps) {
       rel="noopener noreferrer"
     >
       {body}
+      <NewTab />
       <ArrowUpRight size={14} className="td-link-arrow" aria-hidden="true" />
     </a>
   )
@@ -506,7 +519,7 @@ export function CalendarEvent({
 }: CalendarEventProps) {
   const when = eventWhen(start, end)
   return (
-    <article className="td-object td-event">
+    <article className="td-object td-event" aria-label={`Event: ${title}`}>
       {when && (
         <div aria-hidden="true" className="td-event-date">
           <span className="td-event-month">{when.month}</span>
@@ -518,17 +531,21 @@ export function CalendarEvent({
         <div className="td-event-lines">
           <div className="td-event-line">
             <Clock size={14} aria-hidden="true" />
+            {/* Each line's icon says what it is; these say it in words. */}
+            <span className="sr-only">When: </span>
             {when ? when.line : start}
           </div>
           {location && (
             <div className="td-event-line">
               <MapPin size={14} aria-hidden="true" />
+              <span className="sr-only">Where: </span>
               {location}
             </div>
           )}
           {attendees && attendees.length > 0 && (
             <div className="td-event-line">
               <Users size={14} aria-hidden="true" />
+              <span className="sr-only">With: </span>
               {attendees.join(', ')}
             </div>
           )}

@@ -199,7 +199,9 @@ and `Popover`.
   the parts for it: `CardMedia` (a picture across its head), `CardHero` (a
   tile for an icon or a day, astride the picture's edge), `CardHeader`,
   `CardContent` and `CardFooter` (its buttons). The *Card* specimen composes
-  an event from them. Before adding a card-shaped component, add the missing
+  an event from them; the playground shows it in the catalog `Card`'s tile,
+  since a specimen named as a catalog component is that component and gets no
+  entry of its own. Before adding a card-shaped component, add the missing
   part to `Card`.
 - **One pick of several slides.** A `ToggleGroup` of `type="single"` has one
   raised face that slides to the pick, as `Tabs` does; both use
@@ -213,8 +215,8 @@ and `Popover`.
   (`2026-03-14`) is that day wherever the reader is.
 
 Their specimens are `src/components/app/specimens.tsx` (the playground lists
-`Agenda` and the event `Card` under Generative UI, beside `Calendar` and
-`CalendarEvent`; neither is in the catalog); the *CRM workspace*
+`Agenda` under Generative UI, beside `Calendar` and `CalendarEvent`, and the
+event `Card` with the catalog's `Card`; neither composition is in the catalog); the *CRM workspace*
 screen (`src/playground/preview/crm.tsx`) composes the frame and the records.
 
 ## Stamps: what a theme's overrides can target
@@ -240,7 +242,9 @@ Every control reads the same few rules, declared at the top of
   radius less the gap between them, so the two curves share a centre. The
   same radius on both always looks wrong: the inner corner bulges.
 - **Focus** is `FOCUS` (a ring that stands off the control) or, for fields,
-  `FIELD_FOCUS` (a ring that hugs the border). Every control has one.
+  `FIELD_FOCUS` (a ring that hugs the border). Every control has one. Its
+  colour is `--td-focus`: the accent where it stands 3:1 off the page, else
+  the ink, and always solid.
 - **Hover and press** mix a face with the ink behind it; they never fade it
   with `opacity`, which lets the surface through and reads as disabled.
 - **Washes and lines** (`WASH`, `LINE`) are mixed from the theme's ink over
@@ -256,6 +260,33 @@ Every control reads the same few rules, declared at the top of
   span the class. A label that ends in an ellipsis uses `INK_CLIP`, which
   clips sideways only. Where the trim is not supported the line box is
   centred, as before; never let a control's height depend on the trim.
+
+## Accessibility
+
+What a widget shows, it also says, and what a pointer can do, a keyboard can.
+
+- **A name for everything that takes focus.** An icon-only control needs an
+  `aria-label`; `Checkbox`, `Switch`, `Select`, `Combobox` and `RadioGroup`
+  take the `id` and `aria-*` props a `Field` wires in. A decorative icon is
+  `aria-hidden="true"`; the icon set does not hide itself.
+- **Colour is never the only word.** A tone that is only a colour or an icon
+  is said too (`ToneWord` in `genui/said.tsx`), a link that leaves the page
+  says so (`NewTab`), and a state has its ARIA attribute (`aria-current`,
+  `aria-pressed`, `aria-expanded`, `aria-sort`).
+- **Announce what changed, not what is there.** A `Callout` is a `note`: an
+  `alert` interrupts, and is for something that just went wrong. A count
+  that follows a search and a "Copied" are a `status`.
+- **Keyboard patterns are the platform's.** `Tabs` and `RadioGroup` have one
+  tab stop and move by arrow keys; `Dialog` (over Base UI) holds focus and
+  returns it. A control that removes itself hands focus on.
+- **A box that scrolls is a stop while it scrolls** (`view/scroll-region.ts`),
+  so a wide table's far columns can be reached without a pointer.
+- **A pointer gets 24px.** A smaller mark keeps its size and takes a larger
+  hit area (`::before`).
+- **A list drawn without markers keeps `role="list"`.**
+- **Reduced motion and forced colours** each have a block in
+  `getViewComponentCSS()`; a new animation or a state shown only by a
+  background needs a line in them.
 
 ## Depth
 
@@ -287,25 +318,32 @@ as a fallback.
   section opened. Entrance animations are gated on that (`data-switched`,
   `data-touched`), not on mount.
 - **A model's answer streams in without jumping.** While `streaming` is
-  true, the layout stands before its content: each node sits in a slot
-  (`.genui-slot`), and every child a container names holds a skeleton from
-  the moment it is named. A skeleton is as close to the size of what is
-  coming as is known: the height that slot had last time (by `memoryKey` and
-  element id); else, once the element's kind is written, that kind's shape,
-  with as many rows or lines as its props so far hold (`predictedCount`), or
-  at the height the last one of its kind landed at (every metric in a view
-  is one size). Skeleton lines are sized from the theme's type and spacing,
-  so n lines wait as tall as n lines will be. A container draws as soon as
-  it is named, so a grid's columns stand before its tiles; any other element
-  stays a skeleton until the next one starts, so it lands whole rather than
-  reflowing per character. Landing is a cross-fade: the node fades in while
-  a copy of its skeleton fades out over it, and the slot eases to the new
-  height (280ms, `cubic-bezier(0.2, 0, 0, 1)`), as it does on every change
-  of what it holds. A node redraws only when its signature (its props and
+  true, each node sits in a slot (`.genui-slot`) that stands at once with a
+  skeleton in it, from the moment its container lands. A skeleton is as close
+  to the size of what is coming as is known: the height that slot had last
+  time (by `memoryKey` and element id); else, once the element's kind is
+  written, that kind's shape, with as many rows or lines as its props so far
+  hold (`predictedCount`, which only grows), or at the height the last one
+  of its kind landed at (every metric in a view is one size). Skeleton lines
+  are sized from the theme's type and spacing, so n lines wait as tall as n
+  lines will be. An element lands whole, when the next one starts: a leaf
+  with all its rows, a container with a slot for every child it names, so
+  neither reflows per character. Landing is in place: the node comes into
+  focus (opacity and a small blur, `t-genui-focus`) while a copy of its
+  skeleton fades out over it. Nothing is eased from nothing, and a slot's
+  box is never held at a height that is not its content's. Where what a slot
+  holds changes height, the slot is the new height at once and its bottom
+  margin eases from the difference to zero (`ease` in `genui-view.tsx`,
+  260 to 480ms by distance), uncovering its new extent at the same pace, so
+  what follows moves smoothly and every measurement is of real content,
+  even mid-move. A landed slot never eases again: its later changes are its
+  children's. A node redraws only when its signature (its props and
   subtree) changes, so a stream rewriting the spec each frame redraws only
   what is being written. Skeletons breathe as a whole (opacity, 2.4s) and
   together, timed from the document's clock, not their own mount. When a
-  stream ends unfinished, skeletons go and nothing replaces them.
+  stream ends unfinished, skeletons go and nothing replaces them. The
+  playground's replay (`useStreamedSpec`) also holds its stage at the height
+  the view had, so the page around a replay stands still.
 - **A node that waited arrives without moving.** While data loads, a bound
   node is drawn as itself with stand-in data and masked (`.td-ghost`), so its
   placeholder is exactly its size. When the data lands it comes into focus in

@@ -34,7 +34,7 @@ export function Dashboard({ mode, width }: { mode: PreviewMode; width: number | 
             Stream it in
           </Button>
         </div>
-        <div className="pg-frame">
+        <div ref={stream.stage} className="pg-frame grid grid-cols-[minmax(0,1fr)]">
           <Surfaces mode={mode} surfaceClassName="@container p-6">
             {() => (
               <GenUiView

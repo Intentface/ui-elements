@@ -16,6 +16,10 @@ const MAX_MS = 6000
  * grows mid-word, lists gain rows and containers name children before they
  * exist. While it plays, `streaming` is true, which is what makes `GenUiView`
  * hold the layout in skeletons and reveal each node as it lands.
+ *
+ * Put `stage` on the element around the view: a replay starts the view from
+ * nothing, and the stage keeps the height the view had until it is whole
+ * again, so the page around it (and its scrollbar) stands still meanwhile.
  */
 export function useStreamedSpec(spec: unknown) {
   const text = React.useMemo(() => JSON.stringify(spec), [spec])
@@ -25,9 +29,21 @@ export function useStreamedSpec(spec: unknown) {
   const [lastRun, setLastRun] = React.useState(0)
   const raf = React.useRef<number | undefined>(undefined)
   React.useEffect(() => () => cancelAnimationFrame(raf.current ?? 0), [])
+  const staged = React.useRef<HTMLElement | null>(null)
+  const stage = React.useCallback((element: HTMLElement | null) => {
+    staged.current = element
+  }, [])
+  const hold = (held: boolean) => {
+    const element = staged.current
+    if (!element) return
+    // Released first, so a replay over a replay holds the view's own height.
+    element.style.minHeight = ''
+    if (held) element.style.minHeight = `${element.offsetHeight}px`
+  }
 
   const play = () => {
     cancelAnimationFrame(raf.current ?? 0)
+    hold(true)
     const run = lastRun + 1
     setLastRun(run)
     const rate = Math.max(CHARS_PER_SECOND, text.length / (MAX_MS / 1000))
@@ -37,6 +53,7 @@ export function useStreamedSpec(spec: unknown) {
       const written = Math.floor(((now - start) / 1000) * rate)
       if (written >= text.length) {
         setFrame(null)
+        hold(false)
         return
       }
       setFrame({ run, value: parsePartialJson(text.slice(0, written)) })
@@ -45,11 +62,12 @@ export function useStreamedSpec(spec: unknown) {
     raf.current = requestAnimationFrame(tick)
   }
 
-  if (!frame) return { spec, streaming: false, play, key: `run-${lastRun}` }
+  if (!frame) return { spec, streaming: false, play, stage, key: `run-${lastRun}` }
   return {
     spec: frame.value,
     streaming: true,
     play,
+    stage,
     // A new mount per run, so each replay starts from nothing.
     key: `run-${frame.run}`,
   }

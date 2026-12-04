@@ -33,6 +33,8 @@ export interface AgendaEvent {
   place?: string
   /** Its kind, as a colour: the bar and the tint of its row. */
   tone?: AgendaTone
+  /** Its kind in words ("Call", "Deadline"), shown with its time: a colour alone says nothing to some readers. */
+  kind?: string
   /** Who is in it, by name. */
   people?: string[]
 }
@@ -136,16 +138,17 @@ export function Agenda({
         </div>
         <div className="td-agenda-nav">
           <Button variant="ghost" size="icon" aria-label="Previous week" onClick={() => pick(shiftDays(shown, -7))}>
-            <CaretLeft size={14} />
+            <CaretLeft size={14} aria-hidden="true" />
           </Button>
           <Button variant="ghost" size="icon" aria-label="Next week" onClick={() => pick(shiftDays(shown, 7))}>
-            <CaretRight size={14} />
+            <CaretRight size={14} aria-hidden="true" />
           </Button>
         </div>
       </header>
       {/* The days are a single-pick toggle group: its face slides to the pick. */}
       <ToggleGroup
         type="single"
+        aria-label="Day"
         className="td-agenda-week"
         value={dayKey(shown)}
         onValueChange={(key) => {
@@ -161,7 +164,7 @@ export function Agenda({
               key={key}
               value={key}
               className="td-agenda-day"
-              aria-label={`${DAY_FULL.format(day)}${count ? `, ${count} ${noun[count === 1 ? 0 : 1]}` : ''}`}
+              aria-label={`${DAY_FULL.format(day)}${key === today ? ', today' : ''}${count ? `, ${count} ${noun[count === 1 ? 0 : 1]}` : ''}`}
               data-today={key === today ? '' : undefined}
             >
               <span className="td-agenda-weekday td-ink">{WEEKDAY_SHORT.format(day)}</span>
@@ -199,7 +202,7 @@ interface RowProps {
 
 /** One event: a button when a press does something, a plain row when not. */
 function AgendaRow({ event, active, onPress, detail }: RowProps) {
-  const meta = [eventTime(event), event.place].filter(Boolean).join(' · ')
+  const meta = [eventTime(event), event.kind, event.place].filter(Boolean).join(' · ')
   const body = (
     <>
       <span className="td-agenda-event-text">
@@ -215,6 +218,7 @@ function AgendaRow({ event, active, onPress, detail }: RowProps) {
     className: 'td-agenda-event',
     'data-tone': event.tone ?? AgendaTone.Neutral,
     'data-active': active ? '' : undefined,
+    'aria-current': active ? ('true' as const) : undefined,
   }
   if (!detail && !onPress) return <div {...shared}>{body}</div>
   const button = <button type="button" {...shared} onClick={() => onPress?.(event)} />

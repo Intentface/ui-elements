@@ -42,6 +42,16 @@ function labelOnFill(page: string, ink: string, fill: string): string {
   if (ratio(lighter) >= 3) return lighter
   return ratio(darker) > ratio(lighter) ? darker : lighter
 }
+/**
+ * The colour of the focus ring: the accent wherever it stands 3:1 off the
+ * page (the bar for a focus indicator), else the ink, which always does. A
+ * pale accent makes a ring nobody can find.
+ */
+function focusInk(page: string, accent: string, ink: string): string {
+  if (!parseHex(page) || !parseHex(accent)) return accent
+  const [hi, lo] = [relativeLuminance(accent), relativeLuminance(page)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05) >= 3 ? accent : ink
+}
 import {
   DERIVE,
   DEFAULT_DANGER,
@@ -195,6 +205,12 @@ export const TD_TOKENS: readonly TdToken[] = [
   {
     name: '--td-text-muted',
     derive: (c) => c.colors.textMuted,
+    darkScoped: true,
+  },
+  // The focus ring: the accent where it can be seen on the page, else the ink.
+  {
+    name: '--td-focus',
+    derive: (c) => focusInk(c.colors.background, c.colors.accent, c.colors.textPrimary),
     darkScoped: true,
   },
   // Internal: consumed by layout CSS, not advertised to authors.
@@ -502,11 +518,13 @@ export function getViewComponentCSS(): string {
     'color-mix(in srgb, var(--td-text-muted, #a1a1aa) 32%, transparent)'
   const EDGE_STRONG =
     'color-mix(in srgb, var(--td-text-muted, #a1a1aa) 60%, transparent)'
-  const FOCUS =
-    'outline: 2px solid color-mix(in srgb, var(--td-accent, #2563eb) 60%, transparent); outline-offset: 2px;'
+  // Solid, never a tint of the accent: a ring at 60% of a mid blue is under
+  // the 3:1 a focus indicator needs against the page.
+  const FOCUS_INK = 'var(--td-focus, var(--td-accent, #2563eb))'
+  const FOCUS = `outline: 2px solid ${FOCUS_INK}; outline-offset: 2px;`
   // A field's ring hugs its border instead of standing off it.
   const FIELD_FOCUS =
-    'border-color: var(--td-accent, #2563eb); box-shadow: 0 0 0 3px color-mix(in srgb, var(--td-accent, #2563eb) 22%, transparent);'
+    'border-color: var(--td-focus, var(--td-accent, #2563eb)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--td-focus, var(--td-accent, #2563eb)) 22%, transparent);'
   const FIELD_INVALID =
     'border-color: var(--td-danger, #ef4444); box-shadow: 0 0 0 3px color-mix(in srgb, var(--td-danger, #ef4444) 18%, transparent);'
   // Depth: one number on the theme (0 flat, 1 fully lit). It lights what is
@@ -836,6 +854,8 @@ ${DARK} .td-card-hero { background: var(--td-surface, #18181b); }
 .td-card-hero-label { font-family: var(--td-body-font, sans-serif); font-size: 0.6875rem; font-weight: 500; color: var(--td-accent, #2563eb); }
 .td-card-hero-value { font-family: var(--td-heading-font, sans-serif); font-size: 1.25rem; font-weight: var(--td-heading-weight, 600); font-variant-numeric: tabular-nums; color: var(--td-text, #18181b); }
 .td-card-content + .td-card-footer { padding-top: 0; }
+/* Buttons at the foot belong to what is above them: the content's own gap, not the card's edge. */
+.td-card-content:has(+ .td-card-footer) { padding-bottom: ${space(3)}; }
 
 /* ── Ink ── the words of a control, in a box trimmed to their ink: from the
    capitals' top to the baseline. A control centres that box, so the letters
@@ -1005,6 +1025,10 @@ ${DARK} .td-card-hero { background: var(--td-surface, #18181b); }
   transition: background ${QUICK} ease-out, border-color ${QUICK} ease-out, scale ${QUICK} ease-out;
 }
 .td-checkbox { border-radius: ${R_MARK}; color: #fff; }
+/* The mark is 16px and the switch 18px tall; a pointer gets 24px. The larger
+   area is the control's own, laid over it, so nothing moves. */
+.td-checkbox, .td-radio, .td-switch { position: relative; }
+.td-checkbox::before, .td-radio::before, .td-switch::before { content: ""; position: absolute; inset: -0.25rem; }
 /* The tick is never the target of a press: it is removed as the box unticks,
    and a label re-sends a click whose target has left the page, which would
    tick the box again. */
@@ -1231,6 +1255,13 @@ ${DARK} .td-card-hero { background: var(--td-surface, #18181b); }
   /* The list scrolls sideways, so it clips. Room around the tabs, taken back
      by the margin, lets the indicator's edge and drop show when it is lit. */
   padding: var(--td-tabs-bleed); margin: calc(var(--td-tabs-bleed) * -1); --td-tabs-bleed: 4px;
+  /* As tall with no tab as with one: a list whose tabs are still being
+     written holds its row, so the first label does not push the panel down.
+     --td-tab-pad is a tab's padding above and below its label; set it, not
+     the padding, to make the tabs lower, so the list stays their height. */
+  --td-tab-pad: ${space(1.5)};
+  box-sizing: border-box;
+  min-height: calc(var(--td-small, 0.8rem) * 1.4 + 2 * var(--td-tab-pad) + 2 * var(--td-tabs-bleed));
 }
 .td-tabs-indicator {
   position: absolute; top: var(--td-tabs-bleed); bottom: var(--td-tabs-bleed); left: 0;
@@ -1240,7 +1271,7 @@ ${DARK} .td-card-hero { background: var(--td-surface, #18181b); }
   pointer-events: none;
 }
 .td-tabs-trigger {
-  position: relative; z-index: 1; padding: ${space(1.5)} ${space(3)};
+  position: relative; z-index: 1; padding: var(--td-tab-pad) ${space(3)};
   font-family: var(--td-body-font, sans-serif);
   font-size: var(--td-small, 0.8rem); font-weight: 500; line-height: 1.4; white-space: nowrap;
   color: var(--td-text-secondary, #3f3f46); background: transparent;
@@ -1248,7 +1279,7 @@ ${DARK} .td-card-hero { background: var(--td-surface, #18181b); }
   transition: color ${FAST} ${SMOOTH};
 }
 .td-tabs-trigger:hover { color: var(--td-text, #18181b); }
-.td-tabs-trigger:focus-visible { outline: 2px solid color-mix(in srgb, var(--td-accent, #2563eb) 60%, transparent); outline-offset: -2px; }
+.td-tabs-trigger:focus-visible { outline: 2px solid ${FOCUS_INK}; outline-offset: -2px; }
 .td-tabs-trigger-active { color: var(--td-text, #18181b); }
 /* Only once the reader has picked a tab: a view opening draws still. */
 .td-tabs-content[data-switched] { animation: td-settle-in ${FAST} ${SMOOTH} both; }
@@ -1353,6 +1384,15 @@ ${DARK} .td-card-hero { background: var(--td-surface, #18181b); }
 }
 .td-chip-text { min-width: 0; white-space: nowrap; ${INK_CLIP} }
 .td-chip > .td-icon, .td-chip > .td-initials { flex-shrink: 0; }
+/* An icon is lighter than a word and has air inside its own box: with the
+   same padding on both sides it looks pushed in from the round end. */
+.td-chip:has(> .td-icon) { padding-left: ${space(1.75)}; }
+/* A mark (a badge, a chip) placed as a node of its own. A flex box, not a
+   line of text: in a line the mark hangs from the line's baseline, which a
+   trimmed or a clipped label moves, so marks side by side sat at different
+   heights. Here it keeps its own width and its box is the mark's. */
+.td-mark-box { display: flex; min-width: 0; }
+.td-mark-box > * { flex: none; max-width: 100%; }
 /* Initials sit into the pill's round end with the same gap on the left as
    above and below: (1.625rem - 1rem) / 2, less the pill's own padding. The
    chip asks for the small avatar, whose own size rule comes later in this
@@ -1434,7 +1474,7 @@ a.td-chip:focus-visible { ${FOCUS} }
 }
 .td-rating-full:dir(rtl) { clip-path: inset(0 0 0 calc(100% - var(--td-star-fill, 0%))); }
 .td-rating-input { gap: 0; }
-.td-rating-choice { position: relative; display: inline-flex; padding: ${space(0.5)}; border-radius: ${R_MARK}; cursor: pointer; }
+.td-rating-choice { position: relative; display: inline-flex; padding: 0.1875rem; border-radius: ${R_MARK}; cursor: pointer; }
 .td-rating-choice:has(:focus-visible) { ${FOCUS} }
 .td-rating-choice:has(:disabled) { cursor: not-allowed; opacity: 0.5; }
 .td-rating-input .td-rating-full { transition: clip-path ${QUICK} ease-out; }
@@ -1481,7 +1521,7 @@ a.td-chip:focus-visible { ${FOCUS} }
   border-radius: 0 0 var(--td-corner, 0) var(--td-corner, 0);
 }
 .td-code-body code { font: inherit; }
-.td-code-body:focus-visible { outline: 2px solid color-mix(in srgb, var(--td-accent, #2563eb) 60%, transparent); outline-offset: -2px; }
+.td-code-body:focus-visible { outline: 2px solid ${FOCUS_INK}; outline-offset: -2px; }
 
 /* ── Callout ── an Alert drawn as a tinted note: the tone is in the wash
    and the icon, the words stay ink so a long note still reads. */
@@ -1489,9 +1529,14 @@ a.td-chip:focus-visible { ${FOCUS} }
   flex-direction: row; align-items: flex-start; gap: ${space(2.5)}; padding: ${space(3)} ${space(3.5)};
   border-color: transparent; background: ${PANEL_BG}; color: var(--td-text, #18181b);
 }
-.td-callout-icon { flex-shrink: 0; margin-top: ${space(0.5)}; color: var(--td-callout-ink); }
-.td-callout-title { color: var(--td-callout-ink); }
-.td-callout-text { margin-top: 0; color: var(--td-text, #18181b); }
+/* The icon's box is as tall as the first line beside it, the title's or the
+   text's, and centres the icon in it: an offset in the theme's space would
+   only suit one type size. */
+.td-callout { --td-callout-line: calc(var(--td-small, 0.8rem) * 1.625); }
+.td-callout:has(.td-callout-title) { --td-callout-line: calc(var(--td-body, 1rem) * 1.4); }
+.td-callout-icon { display: flex; align-items: center; flex-shrink: 0; height: var(--td-callout-line); color: var(--td-callout-ink); }
+.td-callout-title { line-height: 1.4; color: var(--td-callout-ink); }
+.td-callout-text { margin-top: 0; line-height: 1.625; color: var(--td-text, #18181b); }
 .td-callout-text:not(:first-child) { margin-top: ${space(0.5)}; color: var(--td-text-secondary, #3f3f46); }
 /* Every callout is the same neutral panel; its tone is carried by the icon
    and the title. A tinted panel on a neutral ground reads as a stain, and
@@ -1613,7 +1658,7 @@ a.td-chip:focus-visible { ${FOCUS} }
 }
 .td-action:hover { background: ${WASH_STRONG}; color: var(--td-text, #18181b); }
 .td-action:active { scale: 0.94; }
-.td-action:focus-visible { outline: 2px solid color-mix(in srgb, var(--td-accent, #2563eb) 60%, transparent); outline-offset: 2px; }
+.td-action:focus-visible { outline: 2px solid ${FOCUS_INK}; outline-offset: 2px; }
 /* Copy ↔ check swap in one cell: the outgoing icon shrinks and blurs out as
    the incoming one settles. */
 .td-swap { display: inline-grid; place-items: center; }
@@ -1791,7 +1836,7 @@ a.td-chip:focus-visible { ${FOCUS} }
 .td-profile > .td-object-facts { margin-top: 0; padding-top: ${space(3)}; border-top: 1px solid ${LINE}; }
 .td-link { flex-direction: row; align-items: flex-start; text-decoration: none; transition: background ${QUICK} ease-out; }
 a.td-link:hover { background: ${WASH_STRONG}; }
-a.td-link:focus-visible { outline: 2px solid color-mix(in srgb, var(--td-accent, #2563eb) 60%, transparent); outline-offset: 2px; }
+a.td-link:focus-visible { outline: 2px solid ${FOCUS_INK}; outline-offset: 2px; }
 .td-link .td-object-text { margin-top: ${space(0.5)}; }
 .td-link .td-preview-byline { margin-top: ${space(1)}; }
 .td-link-arrow { flex-shrink: 0; margin-top: ${space(1)}; color: var(--td-text-muted, #a1a1aa); transition: color ${QUICK} ease-out; }
@@ -2164,7 +2209,7 @@ a.td-link:hover .td-link-arrow { color: var(--td-text, #18181b); }
   background: transparent; border: none; cursor: pointer; outline: none; transition: background ${QUICK} ease-out;
 }
 .td-calendar-dayhead:hover { background: ${WASH}; }
-.td-calendar-dayhead:focus-visible { outline: 2px solid color-mix(in srgb, var(--td-accent, #2563eb) 60%, transparent); outline-offset: -2px; }
+.td-calendar-dayhead:focus-visible { outline: 2px solid ${FOCUS_INK}; outline-offset: -2px; }
 .td-calendar-dayhead .td-calendar-day { margin: 0; }
 .td-calendar-dayhead[data-today] .td-calendar-day { background: var(--td-accent, #2563eb); color: #fff; font-weight: 500; }
 .td-calendar-allday > .td-calendar-events { min-width: 0; padding: ${space(1.5)}; }
@@ -2309,7 +2354,7 @@ ${lit(['.td-slider-bar', '.td-toggle-group', '.td-progress', '.td-switch'], SUNK
   scroll-padding-top: var(--thread-inset-top); scroll-padding-bottom: var(--thread-inset-bottom, 0px);
   scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: ${LINE} transparent;
 }
-.td-chat-scroll:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--td-accent, #2563eb) 40%, transparent); }
+.td-chat-scroll:focus-visible { outline: 2px solid ${FOCUS_INK}; outline-offset: -2px; }
 .td-chat-viewport { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 100%; }
 .td-chat-viewport:has([data-thread-placeholder]) { height: 100%; }
 .td-chat-content {
@@ -2390,6 +2435,11 @@ a.td-chat-pill:focus-visible { ${FOCUS} }
   color: var(--td-bg, #fff); background: var(--td-text, #18181b); opacity: 0; transition: opacity ${QUICK} ease-out;
 }
 .td-chat-file:hover .td-chat-file-remove, .td-chat-file-remove:focus-visible { opacity: 1; }
+/* Nothing hovers on a touch screen: the button is simply there. */
+@media (hover: none) { .td-chat-file-remove { opacity: 1; } }
+.td-chat-file-remove::before { content: ""; position: absolute; inset: -0.25rem; }
+.td-chat-file-thumb { display: flex; flex-shrink: 0; border-radius: 0.25rem; outline: none; }
+.td-chat-file-thumb:focus-visible { ${FOCUS} }
 .td-chat-file-remove:focus-visible { ${FOCUS} }
 .td-chat-file-preview img { display: block; width: auto; max-height: 16rem; border-radius: min(var(--td-corner, 0px), 0.375rem); object-fit: contain; }
 .td-chat-file-error { padding: 0 ${space(2.5)}; font-size: var(--td-small, 0.8rem); color: var(--td-danger, #ef4444); }
@@ -2461,8 +2511,8 @@ a.td-chat-pill:focus-visible { ${FOCUS} }
 .td-chat-step-icon { position: relative; display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 1rem; height: 1rem; }
 .td-chat-step-icon > * { transition: opacity ${QUICK} ease-out; }
 .td-chat-step-icon > [data-caret] { position: absolute; opacity: 0; transition: opacity ${QUICK} ease-out, rotate ${FAST} ${SMOOTH}; }
-.td-chat-steps-trigger:hover .td-chat-step-icon > [data-caret], .td-chat-steps-trigger[aria-expanded="true"] .td-chat-step-icon > [data-caret] { opacity: 1; }
-.td-chat-steps-trigger:hover .td-chat-step-icon > :not([data-caret]), .td-chat-steps-trigger[aria-expanded="true"] .td-chat-step-icon > :not([data-caret]) { opacity: 0; }
+.td-chat-steps-trigger:is(:hover, :focus-visible) .td-chat-step-icon > [data-caret], .td-chat-steps-trigger[aria-expanded="true"] .td-chat-step-icon > [data-caret] { opacity: 1; }
+.td-chat-steps-trigger:is(:hover, :focus-visible) .td-chat-step-icon > :not([data-caret]), .td-chat-steps-trigger[aria-expanded="true"] .td-chat-step-icon > :not([data-caret]) { opacity: 0; }
 .td-chat-steps-trigger[aria-expanded="true"] .td-chat-step-icon > [data-caret] { rotate: 180deg; }
 [data-status="active"] > .td-chat-step-row, [data-status="active"] > .td-chat-steps-trigger { font-weight: 500; color: var(--td-text, #18181b); }
 [data-status="active"] .td-chat-step-icon > :not([data-caret]) { animation: td-breathe 1.6s ease-in-out infinite; }
@@ -2470,7 +2520,7 @@ a.td-chat-pill:focus-visible { ${FOCUS} }
 [data-status="error"] > .td-chat-step-row, [data-status="error"] > .td-chat-steps-trigger { color: var(--td-danger, #ef4444); }
 .td-chat-step-detail { display: flex; flex-direction: column; gap: ${space(1.5)}; padding-bottom: ${space(1)}; font-size: var(--td-small, 0.8rem); line-height: 1.45; color: var(--td-text-secondary, #3f3f46); }
 .td-chat-roll { display: block; overflow: hidden; }
-.td-chat-roll > span { display: block; white-space: nowrap; animation: td-chat-roll 300ms ease-out both; }
+.td-chat-roll > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: td-chat-roll 300ms ease-out both; }
 .td-chat-shimmer {
   font-weight: 500; color: transparent; -webkit-background-clip: text; background-clip: text; background-size: 200% auto;
   background-image: linear-gradient(to right, var(--td-text-secondary, #3f3f46) 30%, var(--td-text, #18181b) 50%, var(--td-text-secondary, #3f3f46) 70%);
@@ -2490,7 +2540,7 @@ a.td-chat-pill:focus-visible { ${FOCUS} }
 .td-chat-context { display: flex; align-items: center; gap: ${space(3)}; height: 0; padding: 0 ${space(3)}; overflow: hidden; font-size: var(--td-small, 0.8rem); font-weight: 500; color: var(--td-text-secondary, #3f3f46); opacity: 0; transition: height ${FAST} ${SMOOTH}, opacity ${FAST} ease-out; }
 .td-chat-context[data-open] { height: 2.125rem; opacity: 1; }
 .td-chat-context-item { display: inline-flex; align-items: center; gap: ${space(1.5)}; }
-.td-chat-context-clear { display: grid; place-items: center; padding: ${space(0.5)}; border: 0; border-radius: 9999px; cursor: pointer; color: inherit; background: none; }
+.td-chat-context-clear { display: grid; place-items: center; min-width: 1.5rem; min-height: 1.5rem; padding: ${space(0.5)}; border: 0; border-radius: 9999px; cursor: pointer; color: inherit; background: none; }
 .td-chat-context-clear:hover { color: var(--td-text, #18181b); background: ${WASH_STRONG}; }
 .td-chat-composer-box {
   position: relative; padding: ${space(1)}; cursor: text; border-radius: min(var(--td-corner, 0px), 1.25rem);
@@ -2551,6 +2601,7 @@ ${DARK} .td-chat-composer-box:focus-within { box-shadow: 0 0 0 1px ${EDGE_STRONG
 .td-chat-ask-options { display: flex; flex-direction: column; gap: ${space(1.5)}; margin: 0; padding: 0; border: 0; }
 .td-chat-ask-option { display: flex; align-items: flex-start; gap: ${space(2)}; padding: ${space(2)}; border-radius: min(var(--td-corner, 0px), 0.625rem); line-height: 1.3; cursor: pointer; outline: none; transition: background ${QUICK} ease-out; }
 .td-chat-ask-option[data-highlighted] { background: ${WASH}; }
+.td-chat-ask-option:focus-visible { outline: 2px solid ${FOCUS_INK}; outline-offset: -2px; }
 .td-chat-ask-mark {
   display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 1.125rem; height: 1.125rem; border-radius: 0.3125rem;
   font-size: 0.625rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--td-text-secondary, #3f3f46); background: ${WASH_STRONG};
@@ -2610,6 +2661,9 @@ ${DARK} .td-float { background: var(--td-surface, #18181b); box-shadow: 0 0 0 1p
   border-radius: max(calc(${R_FLOAT} - ${space(1)}), 0px); cursor: default; user-select: none; outline: none;
 }
 .td-menu-item[data-highlighted] { background: ${WASH_STRONG}; }
+/* The row the arrow keys are on is the focused one: a wash alone is too
+   faint to find, so it also takes an edge. */
+.td-menu-item[data-highlighted]:focus-visible, .td-combobox .td-menu-item[data-highlighted] { outline: 1px solid ${EDGE_STRONG}; outline-offset: -1px; }
 .td-menu-item[data-disabled] { opacity: 0.5; }
 .td-menu-item[data-tone="danger"] { color: var(--td-danger, #ef4444); }
 .td-menu-icon { display: inline-flex; flex-shrink: 0; color: var(--td-text-muted, #a1a1aa); }
@@ -2667,6 +2721,7 @@ ${DARK} .td-float { background: var(--td-surface, #18181b); box-shadow: 0 0 0 1p
   top: var(--td-shell-gap); bottom: var(--td-shell-gap); left: calc(var(--shell-sidebar-width) * -1 - 1rem); padding-top: 0;
   border-radius: ${R_FLOAT}; background: var(--td-bg, #fff);
 }
+.td-shell-sidebar[data-state="collapsed"]:not([data-hotspot]) { visibility: hidden; }
 .td-shell-sidebar[data-state="collapsed"][data-hotspot] { left: var(--td-shell-gap); box-shadow: 0 0 0 1px ${LINE}, 0 12px 32px -8px rgb(0 0 0 / 0.2); }
 ${DARK} .td-shell-sidebar[data-state="collapsed"] { background: var(--td-surface, #18181b); }
 .td-shell[data-resizing] > .td-shell-gutter, .td-shell-sidebar[data-resizing] { transition: none; }
@@ -2676,6 +2731,8 @@ ${DARK} .td-shell-sidebar[data-state="collapsed"] { background: var(--td-surface
 .td-shell-grip { position: absolute; top: 0; bottom: 0; left: calc(var(--shell-sidebar-width) + var(--td-shell-gap)); z-index: 20; width: 0.375rem; translate: -50% 0; cursor: col-resize; user-select: none; touch-action: none; outline: none; }
 .td-shell-grip::before { content: ""; position: absolute; top: 1rem; bottom: 1rem; left: 50%; width: 1px; translate: -50% 0; background: transparent; transition: background ${QUICK} ease-out; }
 .td-shell-grip:hover::before, .td-shell-grip[data-resizing]::before, .td-shell-grip:focus-visible::before { background: var(--td-accent, #2563eb); }
+/* Under the keyboard the line is thicker: a hairline is how it looks hovered. */
+.td-shell-grip:focus-visible::before { width: 3px; background: ${FOCUS_INK}; }
 .td-shell-grip[data-state="collapsed"] { display: none; }
 .td-shell-sidebar-header { display: flex; align-items: center; gap: ${space(2)}; flex-shrink: 0; height: 2.75rem; padding: 0 ${space(2)} 0 ${space(4)}; }
 .td-shell-brand { display: flex; align-items: center; gap: ${space(2)}; flex: 1; min-width: 0; overflow: hidden; font-weight: 600; white-space: nowrap; }
@@ -2708,7 +2765,7 @@ ${DARK} .td-shell-sidebar[data-state="collapsed"] { background: var(--td-surface
 }
 .td-nav-row:hover { background: ${WASH}; color: var(--td-text, #18181b); }
 /* Inset: the collapsing lists clip, so a ring outside the row would be cut. */
-.td-nav-row:focus-visible { outline: 2px solid color-mix(in srgb, var(--td-accent, #2563eb) 60%, transparent); outline-offset: -2px; }
+.td-nav-row:focus-visible { outline: 2px solid ${FOCUS_INK}; outline-offset: -2px; }
 /* The open row is raised off the sidebar. */
 .td-nav-row[data-active] { background: var(--td-bg, #fff); color: var(--td-text, #18181b); box-shadow: inset 0 0 0 1px ${LINE_SOFT}, 0 1px 2px rgb(0 0 0 / 0.06); }
 ${DARK} .td-nav-row[data-active] { background: ${WASH_STRONG}; box-shadow: inset 0 0 0 1px ${LINE_SOFT}; }
@@ -2761,9 +2818,9 @@ ${DARK} .td-nav-row[data-active] { background: ${WASH_STRONG}; box-shadow: inset
 }
 /* A tab that closes keeps room for its button; the cover below only matters
    once the tab is squeezed. */
-.td-tabstrip-tab:has(.td-tabstrip-action) { padding-right: calc(1.25rem + ${space(4)}); }
+.td-tabstrip-tab:has(.td-tabstrip-action) { padding-right: calc(1.5rem + ${space(4)}); }
 .td-tabstrip-tab:hover { background-color: var(--td-tab-hover); color: var(--td-text, #18181b); }
-.td-tabstrip-tab:focus-visible { outline: 2px solid color-mix(in srgb, var(--td-accent, #2563eb) 60%, transparent); outline-offset: -2px; }
+.td-tabstrip-tab:focus-visible { outline: 2px solid ${FOCUS_INK}; outline-offset: -2px; }
 /* The open tab is lifted onto a card. */
 .td-tabstrip-tab[data-selected], .td-tabstrip-tab[aria-current="page"] { background-color: var(--td-bg, #fff); color: var(--td-text, #18181b); box-shadow: 0 0 0 1px ${LINE_SOFT}, 0 1px 2px rgb(0 0 0 / 0.06); }
 ${DARK} .td-tabstrip-tab[data-selected], ${DARK} .td-tabstrip-tab[aria-current="page"] { background-color: color-mix(in srgb, var(--td-text, #fafafa) 11%, var(--td-tab-ground)); }
@@ -2778,7 +2835,7 @@ ${DARK} .td-tabstrip-tab[data-selected], ${DARK} .td-tabstrip-tab[aria-current="
   opacity: 0; transition: opacity ${QUICK} ease-out;
 }
 .td-tabstrip-tab:hover .td-tabstrip-action, .td-tabstrip-tab[data-selected] .td-tabstrip-action, .td-tabstrip-tab:focus-within .td-tabstrip-action { opacity: 1; }
-.td-tabstrip-close { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 9999px; color: var(--td-text-muted, #a1a1aa); cursor: pointer; outline: none; transition: background ${QUICK} ease-out, color ${QUICK} ease-out; }
+.td-tabstrip-close { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 9999px; color: var(--td-text-muted, #a1a1aa); cursor: pointer; outline: none; transition: background ${QUICK} ease-out, color ${QUICK} ease-out; }
 .td-tabstrip-close:hover { background: ${WASH_STRONG}; color: var(--td-text, #18181b); }
 .td-tabstrip-close:focus-visible { ${FOCUS} }
 .td-tabstrip-viewport { flex: 1; min-height: 0; overflow: auto; }
@@ -2803,7 +2860,7 @@ ${DARK} .td-tabstrip-tab[data-selected], ${DARK} .td-tabstrip-tab[aria-current="
 .td-grid tbody tr:last-child td { border-bottom: 0; }
 .td-grid tbody tr:hover td { background: ${WASH_SOFT}; }
 .td-grid tr[data-pressable] { cursor: pointer; outline: none; }
-.td-grid tr[data-pressable]:focus-visible td { background: ${WASH}; }
+.td-grid tr[data-pressable]:focus-visible { outline: 2px solid ${FOCUS_INK}; outline-offset: -2px; }
 .td-grid tr[data-selected] td { background: color-mix(in srgb, var(--td-accent, #2563eb) 7%, transparent); }
 .td-grid tr[data-active] td { background: color-mix(in srgb, var(--td-accent, #2563eb) 11%, transparent); }
 .td-grid tr[data-active] td:first-child { box-shadow: inset 2px 0 0 var(--td-accent, #2563eb); }
@@ -2817,11 +2874,12 @@ ${DARK} .td-tabstrip-tab[data-selected], ${DARK} .td-tabstrip-tab[aria-current="
 .td-grid-head { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* The mark keeps its place when hidden, so sorting never shifts a header. */
 .td-grid-sort-mark { display: inline-flex; flex-shrink: 0; opacity: 0; transition: opacity ${QUICK} ease-out; }
-.td-grid-sort:hover .td-grid-sort-mark { opacity: 0.45; }
+.td-grid-sort:is(:hover, :focus-visible) .td-grid-sort-mark { opacity: 0.45; }
 .td-grid-sort-mark[data-sorted] { opacity: 1; }
 .td-grid-resizer { position: absolute; top: 0; right: 0; bottom: 0; width: 0.5rem; cursor: col-resize; user-select: none; touch-action: none; }
 .td-grid-resizer::after { content: ""; position: absolute; top: 25%; right: 0; bottom: 25%; width: 1px; background: ${LINE}; transition: background ${QUICK} ease-out; }
-.td-grid-resizer:hover::after, .td-grid-resizer[data-resizing]::after { top: 0; bottom: 0; width: 2px; background: var(--td-accent, #2563eb); }
+.td-grid-resizer { outline: none; }
+.td-grid-resizer:hover::after, .td-grid-resizer:focus-visible::after, .td-grid-resizer[data-resizing]::after { top: 0; bottom: 0; width: 2px; background: var(--td-accent, #2563eb); }
 .td-grid .td-grid-empty td { height: auto; padding: ${space(8)} ${space(3)}; text-align: center; white-space: normal; color: var(--td-text-muted, #a1a1aa); background: none; }
 
 /* ── Filter bar ── a chip per condition (src/components/app/filter-bar.tsx):
@@ -2836,7 +2894,8 @@ ${DARK} .td-tabstrip-tab[data-selected], ${DARK} .td-tabstrip-tab[aria-current="
 .td-filter-part + .td-filter-part { box-shadow: inset 1px 0 0 ${LINE_SOFT}; }
 button.td-filter-part { cursor: pointer; transition: background ${QUICK} ease-out, color ${QUICK} ease-out; }
 button.td-filter-part:hover, button.td-filter-part[data-popup-open] { background: ${WASH}; }
-button.td-filter-part:focus-visible { background: ${WASH_STRONG}; }
+/* Inset: the chip clips. */
+button.td-filter-part:focus-visible { background: ${WASH_STRONG}; outline: 2px solid ${FOCUS_INK}; outline-offset: -2px; }
 .td-filter-field { color: var(--td-text-secondary, #3f3f46); }
 .td-filter-field svg { color: var(--td-text-muted, #a1a1aa); }
 .td-filter-operator { color: var(--td-text-muted, #a1a1aa); }
@@ -2844,7 +2903,7 @@ button.td-filter-part:focus-visible { background: ${WASH_STRONG}; }
 .td-filter-value[data-unset] { font-weight: 400; color: var(--td-text-muted, #a1a1aa); }
 .td-filter-remove { padding: 0 ${space(1.5)}; color: var(--td-text-muted, #a1a1aa); }
 .td-filter-remove:hover { color: var(--td-text, #18181b); }
-.td-filter-add { color: var(--td-text-secondary, #3f3f46); }
+.td-filter-add, .td-filter-clear { color: var(--td-text-secondary, #3f3f46); }
 .td-filter-text { min-width: 14rem; padding: ${space(2)}; }
 
 /* ── Agenda ── a small calendar (src/components/app/agenda.tsx): the day, a
@@ -2992,18 +3051,22 @@ button.td-agenda-event:focus-visible { ${FOCUS} }
 
 /* ── Dialog ── */
 .td-dialog-overlay {
-  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+  position: fixed; inset: 0; z-index: 100;
   background: rgba(0,0,0,0.4); backdrop-filter: blur(2px);
-  animation: td-fade-in 0.15s ease;
+  transition: opacity ${QUICK} ease-out;
 }
+.td-dialog-overlay[data-starting-style], .td-dialog-overlay[data-ending-style] { opacity: 0; }
 .td-dialog-content {
-  position: relative; z-index: 101; width: calc(100% - 2rem); max-width: 28rem; max-height: 85vh; overflow-y: auto;
+  position: fixed; top: 50%; left: 50%; translate: -50% -50%; z-index: 101; box-sizing: border-box;
+  width: calc(100% - 2rem); max-width: 28rem; max-height: 85vh; overflow-y: auto; outline: none;
+  font-family: var(--td-body-font, sans-serif);
+  transition: opacity ${QUICK} ease-out, scale ${QUICK} ease-out;
   background: var(--td-bg, #ffffff); color: var(--td-text, #18181b);
   border: 1px solid color-mix(in srgb, var(--td-text-muted, #a1a1aa) 20%, transparent);
   border-radius: var(--td-corner, 0.5rem); box-shadow: 0 16px 48px rgba(0,0,0,0.15);
   padding: ${space(5)}; display: flex; flex-direction: column; gap: ${space(4)};
-  animation: td-scale-in 0.15s ease;
 }
+.td-dialog-content[data-starting-style], .td-dialog-content[data-ending-style] { opacity: 0; scale: 0.96; }
 .td-dialog-header { display: flex; flex-direction: column; gap: ${space(1)}; }
 .td-dialog-title {
   font-family: var(--td-heading-font, sans-serif); font-weight: var(--td-heading-weight, 600);
@@ -3011,7 +3074,7 @@ button.td-agenda-event:focus-visible { ${FOCUS} }
 }
 .td-dialog-description {
   font-family: var(--td-body-font, sans-serif); font-size: var(--td-small, 0.8rem);
-  color: var(--td-text-muted, #a1a1aa); margin: 0;
+  color: var(--td-text-secondary, #3f3f46); margin: 0;
 }
 .td-dialog-footer { display: flex; gap: ${space(2)}; justify-content: flex-end; }
 .td-dialog-close-btn {
@@ -3019,6 +3082,8 @@ button.td-agenda-event:focus-visible { ${FOCUS} }
   color: var(--td-text-muted, #a1a1aa); padding: ${space(1)}; border-radius: var(--td-corner, 0.25rem);
   display: flex; align-items: center; justify-content: center;
 }
+.td-dialog-close-btn { min-width: 1.5rem; min-height: 1.5rem; outline: none; }
+.td-dialog-close-btn:focus-visible { ${FOCUS} }
 .td-dialog-close-btn:hover { color: var(--td-text, #18181b); background: color-mix(in srgb, var(--td-text-muted, #a1a1aa) 10%, transparent); }
 @keyframes td-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes td-scale-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
@@ -3055,6 +3120,55 @@ button.td-agenda-event:focus-visible { ${FOCUS} }
   color: var(--td-text-muted, #a1a1aa);
   margin: ${space(2)} 0 0;
   text-align: center;
+}
+
+/* ── Focus ── every control that takes the keyboard shows where it is. These
+   had the browser's ring, or none. */
+.td-accordion-trigger, .td-carousel-btn, .td-collapsible-trigger, .td-data-table-sort,
+.td-data-table-group button, .td-post-more { outline: none; }
+.td-accordion-trigger:focus-visible, .td-carousel-btn:focus-visible, .td-collapsible-trigger:focus-visible,
+.td-data-table-sort:focus-visible, .td-post-more:focus-visible { ${FOCUS} }
+.td-data-table-sort, .td-post-more { border-radius: ${R_MARK}; }
+.td-data-table-group button:focus-visible, .td-disclosure > .td-collapsible-trigger:focus-visible { outline: 2px solid ${FOCUS_INK}; outline-offset: -2px; }
+/* A box that scrolls is a stop while it has something to scroll
+   (view/scroll-region.ts), and a tab's panel is one always. Inset: these clip. */
+.td-table-inner:focus-visible, .td-data-table-scroll:focus-visible, .td-heatmap-scroll:focus-visible,
+.td-compare:focus-visible, .td-funnel:focus-visible, .td-grid:focus-visible, .td-chat-prose pre:focus-visible,
+.td-tabs-content:focus-visible { outline: 2px solid ${FOCUS_INK}; outline-offset: -2px; }
+.td-tabs-content { border-radius: ${R_MARK}; }
+.td-tabs-content:focus-visible { outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .td-skeleton { animation: none; }
+  .td-accordion-chevron, .td-chat-steps-trigger svg, .td-chat-context, .td-chat-composer { transition: none; }
+  .td-dialog-content[data-starting-style], .td-dialog-content[data-ending-style] { scale: none; }
+  [data-status="active"] .td-chat-step-icon > * { animation: none; }
+}
+
+/* ── Forced colours ── a system high-contrast mode drops backgrounds and
+   shadows, and most of what a control says here it says with one: which
+   choice is picked, where a bar has got to, where a panel ends. Each gets a
+   line or a system colour instead, so the state is still there to read. */
+@media (forced-colors: active) {
+  .td-card, .td-metric, .td-preview, .td-object, .td-callout, .td-code, .td-chip, .td-badge,
+  .td-toggle-group, .td-progress, .td-slider-bar, .td-float, .td-dialog-content,
+  .td-chat-composer { border: 1px solid CanvasText; }
+  .td-checkbox, .td-radio, .td-switch { border: 1px solid ButtonText; }
+  .td-checkbox-checked, .td-switch-checked { background: Highlight; color: HighlightText; forced-color-adjust: none; border-color: Highlight; }
+  .td-radio-indicator, .td-switch-thumb { background: ButtonText; forced-color-adjust: none; }
+  .td-switch-checked .td-switch-thumb { background: HighlightText; }
+  .td-progress-fill, .td-slider-fill { background: Highlight; forced-color-adjust: none; }
+  .td-slider-thumb { background: CanvasText; forced-color-adjust: none; }
+  .td-toggle-pressed, .td-tabs-trigger-active, .td-pagination-btn-active,
+  .td-nav-row[aria-current], .td-tabstrip-tab[aria-current], .td-agenda-event[aria-current],
+  .td-menu-item[data-highlighted], .td-chat-command-item[data-highlighted], .td-chat-ask-option[data-highlighted] {
+    outline: 2px solid Highlight; outline-offset: -2px;
+  }
+  .td-grid tr[aria-current] td, .td-grid tr[data-selected] td { border-block: 1px solid Highlight; }
+  .td-tabs-indicator, .td-toggle-indicator { display: none; }
+  /* Marks whose colour is the data keep it. */
+  .td-chip-dot, .td-timeline-dot, .td-spark, .td-heatmap td, .td-funnel [data-bar] i, .td-box-track,
+  .td-rating-star, .td-chart, .td-initials, .td-avatar { forced-color-adjust: none; }
 }
 `
 }

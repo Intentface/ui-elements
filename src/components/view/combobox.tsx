@@ -28,6 +28,11 @@ interface ComboboxBase {
   align?: 'start' | 'center' | 'end'
   className?: string
   'aria-label'?: string
+  /** What a `Field` wires in: its label's target, its note, its error. */
+  id?: string
+  'aria-labelledby'?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: React.AriaAttributes['aria-invalid']
 }
 
 interface ComboboxSingle extends ComboboxBase {
@@ -91,6 +96,15 @@ export function Combobox(props: ComboboxProps) {
     return list.map((option) => option.label).join(', ')
   }
 
+  // The trigger is the control: it takes the name and the notes.
+  const named = {
+    id: props.id,
+    'aria-label': props['aria-label'],
+    'aria-labelledby': props['aria-labelledby'],
+    'aria-describedby': props['aria-describedby'],
+    'aria-invalid': props['aria-invalid'],
+  }
+
   const Root = ComboboxPrimitive.Root as React.ComponentType<Record<string, unknown>>
   return (
     <Root
@@ -103,14 +117,14 @@ export function Combobox(props: ComboboxProps) {
       {...selection}
     >
       {trigger ? (
-        <ComboboxPrimitive.Trigger ref={setOrigin} render={trigger} aria-label={props['aria-label']} />
+        <ComboboxPrimitive.Trigger ref={setOrigin} render={trigger} {...named} />
       ) : (
         <span className={cn('td-select-wrap', className)}>
           <ComboboxPrimitive.Trigger
             ref={setOrigin}
             className="td-select td-combobox-trigger"
             data-td-component="combobox"
-            aria-label={props['aria-label']}
+            {...named}
           >
             <ComboboxPrimitive.Value>{summary}</ComboboxPrimitive.Value>
           </ComboboxPrimitive.Trigger>
@@ -123,20 +137,29 @@ export function Combobox(props: ComboboxProps) {
             {searchable && (
               <label className="td-combobox-search">
                 <MagnifyingGlass size={14} aria-hidden="true" />
-                <ComboboxPrimitive.Input placeholder={searchPlaceholder} className="td-combobox-input" />
+                <ComboboxPrimitive.Input
+                  placeholder={searchPlaceholder}
+                  // A placeholder is not a name: it goes as soon as a letter is typed.
+                  aria-label={searchPlaceholder}
+                  className="td-combobox-input"
+                />
               </label>
             )}
             <ComboboxPrimitive.Empty className="td-combobox-empty">{emptyText}</ComboboxPrimitive.Empty>
             <ComboboxPrimitive.List className="td-combobox-list">
               {(option: ComboboxOption) => (
                 <ComboboxPrimitive.Item key={option.value} value={option} className="td-menu-item">
-                  {option.icon && <span className="td-menu-icon">{option.icon}</span>}
+                  {option.icon && (
+                    <span className="td-menu-icon" aria-hidden="true">
+                      {option.icon}
+                    </span>
+                  )}
                   <span className="td-menu-label">
                     {option.label}
                     {option.description && <span className="td-menu-desc">{option.description}</span>}
                   </span>
                   <ComboboxPrimitive.ItemIndicator className="td-menu-check">
-                    <Check size={14} />
+                    <Check size={14} aria-hidden="true" />
                   </ComboboxPrimitive.ItemIndicator>
                 </ComboboxPrimitive.Item>
               )}

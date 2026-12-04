@@ -1,10 +1,13 @@
 import type * as React from 'react'
+import { scrollRegion } from '@/components/view/scroll-region'
 import {
   heatmapGrid,
   type NumberFormat,
   shapeCell,
 } from '@shared/lib/genui/catalog'
 import { GenUiDataTable } from './data-table'
+
+const heatmapScroll = scrollRegion('Heatmap, scrolls sideways')
 
 interface HeatmapProps {
   data: Record<string, unknown>[]
@@ -67,7 +70,7 @@ export function Heatmap({
 
   return (
     <div className="td-heatmap">
-      <div className="td-heatmap-scroll">
+      <div className="td-heatmap-scroll" ref={heatmapScroll}>
         <table>
           <thead>
             <tr>
@@ -87,7 +90,13 @@ export function Heatmap({
                 <th scope="row">{row}</th>
                 {grid.xs.map((column) => {
                   const n = grid.at(row, column)
-                  if (n === undefined) return <td key={column} data-empty />
+                  if (n === undefined) {
+                    return (
+                      <td key={column} data-empty>
+                        <span className="sr-only">No value</span>
+                      </td>
+                    )
+                  }
                   const text = shapeCell(n, style)
                   return (
                     <td
