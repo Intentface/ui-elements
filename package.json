@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Themeable generative-UI components on @intentface/ui: a closed catalog an AI composes, a token-driven theme system, and a live theme playground.",
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.33.2",
   "engines": {
@@ -14,7 +15,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "props": "node scripts/component-props.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.4.1",

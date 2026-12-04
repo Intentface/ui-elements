@@ -72,7 +72,7 @@ Props marked *bindable* take a binding. Tones: `neutral`, `accent`, `success`, `
 
 | Component | Props |
 | --- | --- |
-| `PageHeader` | `title`, `subtitle` (one line: a category, an owner), `status` and `statusTone` (where it stands, as a tag on the right). For a person or a company, use `Profile` |
+| `PageHeader` | `title`, `subtitle` (one line: a category, an owner, a date). Nothing beside it: a status that is news goes in the summary; one that truly belongs by the title is a `Badge` beside it in a horizontal `Stack`. For a person or a company, use `Profile` |
 | `Heading` | `text`, `level` (1–3, default 2) |
 | `Text` | `text` (*bindable*), `muted`. Inside the text, `**bold**`, `*italic*`, `` `code` `` and `[a link](https://…)` are formatted; nothing else of Markdown is (no headings, lists or images; for those use `Markdown`), and `\*` keeps a mark literal. Bold is for the one phrase the reader must not miss |
 | `Markdown` | `text` (*bindable*): Markdown with structure of its own — paragraphs, `**bold**`, `*italic*`, lists, `###` headings, `>` quotes, tables, `` `code` ``, http(s) links. A single line break is kept, so lines of data joined by `\n` read as lines. Pictures and HTML are not drawn. For a menu, a note, instructions, a description read off a page; one paragraph is a `Text`, items of data a `List` |
@@ -106,7 +106,7 @@ Icons: `activity`, `bell`, `book`, `calendar`, `chart`, `chat`, `check`, `check-
 | `Flow` | `data` (*bindable*: a list of objects, one per link), `from` and `to` (the keys for a link's two ends), `value` (the numeric key, above zero), `format`, `prefix`, `suffix`. How a quantity moves between stages, as bands as wide as what they carry. A name used as a `to` and later as a `from` is one node, so links chain into columns; the flow must not return to where it started |
 | `List` | `rows` (*bindable*: strings, or `{ "title": …, "detail": … }` for bullets), `ordered`. Give the rows more and they draw as rows, one line each: `icon` / `avatar` / `lead` in front, `value` and `badge` (with `badgeTone`) at the end, `url` to make the title a link. Use the same parts on every row |
 | `Progress` | `value` (*bindable*: a number), `max` (default 100), `label` (with it, the bar shows the label and "value / max"; without it, the bar alone) |
-| `Rating` | `value` (*bindable*: a number, filled to the fraction), `max` (stars, default 5, at most 10), `label` (what is rated, before the stars), `count` (*bindable*: how many ratings it rests on, after them: `128` or `"128 reviews"`). Stars with the number beside them, for a review score, a grade or a level of confidence; a quantity is a `Metric` |
+| `Rating` | `value` (*bindable*: a number, filled to the fraction), `max` (marks, default 5, at most 10), `shape` (`star` by default, `heart`, `circle`), `label` (what is rated, before the marks), `count` (*bindable*: how many ratings it rests on, after them: `128` or `"128 reviews"`). Marks in the theme's ink with the number beside them, for a review score, a grade or a level of confidence; a quantity is a `Metric` |
 | `Spark` | `kind` (`bars`, `line`, `dots`), `values` (*bindable*: numbers), `highlight` (positions from 0 to mark), `tone` (the marks' colour), `label` (what it shows, in words). A small chart with no axes, for the foot of a `Card`: `bars` to show which ones stand out, `line` for a trend, `dots` for where one value sits among the rest |
 | `Timeline` | `items` (*bindable*): `[{ "title": …, "date": …, "detail": …, "tone": … }]`, in the order to show; only `title` is required |
 
@@ -161,7 +161,7 @@ Bind tables and charts to whole rows (`{ "$data": "deals" }`) and pick columns w
 
 A view reads top to bottom as an answer, then its evidence. Build it in this order and stop when the view has said what it needs to:
 
-1. **What this is:** a `PageHeader` with the subject, one line about it, and its status.
+1. **What this is:** a `PageHeader` with the subject and one line about it.
 2. **The answer:** a `Heading` (level 3) stating the conclusion as a sentence ("Counter at the 4% cap"), and a muted `Text` giving the reason in a line or two. Skip it for a plain status board.
 3. **The numbers that carry it:** a `Grid` of two to four `Metric`s. Give a `tone` only to the ones that are good or bad; leave the rest neutral.
 4. **The detail:** one `Card` per topic, with a `title` and a one-line `description`, holding a `DataTable` or a `Chart`.

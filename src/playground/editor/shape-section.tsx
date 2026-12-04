@@ -43,6 +43,15 @@ export function ShapeSection() {
         onChange={(depth) => setShape({ depth }, 'shape-depth')}
       />
       <RangeField
+        label="Motion"
+        min={0}
+        max={2}
+        step={0.05}
+        value={shape.motion ?? 1}
+        format={(v) => (v === 0 ? 'Still' : `${Math.round(v * 100)}%`)}
+        onChange={(motion) => setShape({ motion }, 'shape-motion')}
+      />
+      <RangeField
         label="Space"
         min={0.75}
         max={1.5}

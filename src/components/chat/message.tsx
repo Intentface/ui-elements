@@ -100,12 +100,16 @@ const MessageCopy = ({ value }: { value: string }) => {
   const { copy, isCopied } = useCopy()
   return (
     <>
-      <MessageAction tooltip={isCopied ? 'Copied' : 'Copy'} onClick={() => void copy(value)}>
-        {isCopied ? (
-          <Check size={15} aria-hidden="true" />
-        ) : (
-          <Copy size={15} aria-hidden="true" />
-        )}
+      <MessageAction
+        tooltip={isCopied ? 'Copied' : 'Copy'}
+        data-copied={isCopied || undefined}
+        onClick={() => void copy(value)}
+      >
+        {/* Both icons stand in one cell and cross-fade through a blur. */}
+        <span className="td-swap" aria-hidden="true">
+          <Copy size={15} data-icon="copy" />
+          <Check size={15} data-icon="copied" />
+        </span>
       </MessageAction>
       {/* A button's name changing is not announced; this is. */}
       <span className="sr-only" role="status">

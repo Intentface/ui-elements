@@ -20,7 +20,7 @@ export function Dashboard({ mode, width }: { mode: PreviewMode; width: number | 
     <div className="px-6 py-6">
       <div
         className="mx-auto"
-        style={{ maxWidth: width ?? (mode === 'split' ? 1600 : 1040) }}
+        style={{ maxWidth: width ?? 1040 }}
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <Segmented

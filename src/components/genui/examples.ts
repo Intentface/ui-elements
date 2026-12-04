@@ -47,16 +47,20 @@ function fromSample(id: string): GenUiExample {
  * sample view or from `PARTS`.
  */
 function tree(root: ExampleElement, own: Elements = {}): GenUiExample {
-  const elements: Elements = { root, ...own }
+  const pool: Elements = { root, ...own }
+  // In reading order, each element before the ones it names, the way a
+  // model writes a view: a replay then lands it from the top down.
+  const elements: Elements = {}
   const take = (key: string) => {
     if (elements[key]) return
-    const element = SAMPLE[key] ?? PARTS[key]
+    const element = pool[key] ?? SAMPLE[key] ?? PARTS[key]
     if (!element) return
     elements[key] = element
     element.children?.forEach(take)
   }
-  Object.values({ root, ...own }).forEach((el) => el.children?.forEach(take))
-  return { v: 1, root: 'root', elements }
+  take('root')
+  // Anything the tree does not reach still goes in, last.
+  return { v: 1, root: 'root', elements: { ...elements, ...pool } }
 }
 
 /** Elements for the parts the sample view has no room for (it is capped). */
@@ -588,10 +592,10 @@ export const GENUI_EXAMPLES: {
           type: 'Rating',
           props: { label: 'Reviews', value: 4.4, count: '128 reviews' },
         },
-        fit: { type: 'Rating', props: { label: 'Fit', value: 3 } },
+        fit: { type: 'Rating', props: { label: 'Fit', value: 3, shape: 'heart' } },
         grade: {
           type: 'Rating',
-          props: { label: 'Confidence', value: 7.5, max: 10 },
+          props: { label: 'Confidence', value: 7.5, max: 10, shape: 'circle' },
         },
       },
     ),

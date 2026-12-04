@@ -1,0 +1,3453 @@
+{
+  "Accordion": {
+    "props": [
+      {
+        "name": "type",
+        "type": "'multiple' | 'single'"
+      },
+      {
+        "name": "defaultValue",
+        "type": "string | string[]"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "AccordionContent": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "AccordionItem": {
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "AccordionTrigger": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Agenda": {
+    "doc": "A small calendar: one day's events under a strip of the week's days. It is an overview to glance at and step through, not a planner; the whole month and the hours of a day are the catalog's `Calendar`. <Agenda events={events} detail={(event) => <Card>…</Card>} />",
+    "props": [
+      {
+        "name": "events",
+        "type": "readonly AgendaEvent[]",
+        "required": true
+      },
+      {
+        "name": "date",
+        "type": "string",
+        "doc": "The shown day, as `2026-03-14`. Today when neither this nor the default is given."
+      },
+      {
+        "name": "defaultDate",
+        "type": "string"
+      },
+      {
+        "name": "onDateChange",
+        "type": "(date: string) => void"
+      },
+      {
+        "name": "days",
+        "type": "5 | 7",
+        "doc": "The days in the strip: the working week, or all seven."
+      },
+      {
+        "name": "weekStart",
+        "type": "number",
+        "doc": "The first day of the week, as a JS weekday (Monday is 1)."
+      },
+      {
+        "name": "noun",
+        "type": "readonly [string, string]",
+        "doc": "What an event is called in the count: one, and several."
+      },
+      {
+        "name": "empty",
+        "type": "ReactNode",
+        "doc": "Said on a day with nothing in it."
+      },
+      {
+        "name": "onEventPress",
+        "type": "(event: AgendaEvent) => void"
+      },
+      {
+        "name": "detail",
+        "type": "(event: AgendaEvent) => ReactNode",
+        "doc": "Draws what opens beside a pressed event: a `Card`, say."
+      },
+      {
+        "name": "activeEventId",
+        "type": "string",
+        "doc": "The event whose row is marked as the open one."
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "AspectRatio": {
+    "props": [
+      {
+        "name": "ratio",
+        "type": "number"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Avatar": {
+    "props": [
+      {
+        "name": "src",
+        "type": "string"
+      },
+      {
+        "name": "alt",
+        "type": "string"
+      },
+      {
+        "name": "fallback",
+        "type": "string"
+      },
+      {
+        "name": "size",
+        "type": "'default' | 'lg' | 'sm'"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Badge": {
+    "props": [
+      {
+        "name": "variant",
+        "type": "'default' | 'destructive' | 'outline' | 'secondary' | 'success' | 'warning'"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Breadcrumb": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "BreadcrumbItem": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "active",
+        "type": "boolean"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "BreadcrumbSeparator": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Button": {
+    "props": [
+      {
+        "name": "variant",
+        "type": "'default' | 'destructive' | 'ghost' | 'link' | 'outline' | 'secondary'"
+      },
+      {
+        "name": "size",
+        "type": "'default' | 'icon' | 'lg' | 'sm'"
+      }
+    ],
+    "native": 290
+  },
+  "ButtonGroup": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      },
+      {
+        "name": "aria-label",
+        "type": "string",
+        "doc": "What the buttons have in common: the group's name for a screen reader."
+      },
+      {
+        "name": "aria-labelledby",
+        "type": "string"
+      }
+    ]
+  },
+  "Card": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "CardContent": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "CardDescription": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "CardFooter": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "CardHeader": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "CardHero": {
+    "doc": "What the card is about, as a tile at its head: an icon, or a day (`date=\"2026-03-14\"` draws its weekday over its number). After a `CardMedia` it sits astride the picture's edge.",
+    "props": [
+      {
+        "name": "date",
+        "type": "string"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "CardMedia": {
+    "doc": "A picture across the card's head: an image, a map, a drawing. It runs to the card's edges and takes its corner; `ratio` is the shape it is cut to.",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      },
+      {
+        "name": "ratio",
+        "type": "'banner' | 'square' | 'wide'"
+      }
+    ]
+  },
+  "CardTitle": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Carousel": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      },
+      {
+        "name": "aria-label",
+        "type": "string",
+        "doc": "What the slides are: the carousel's name for a screen reader."
+      }
+    ]
+  },
+  "CarouselItem": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "ChartContainer": {
+    "props": [
+      {
+        "name": "height",
+        "type": "string | number"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Checkbox": {
+    "props": [
+      {
+        "name": "checked",
+        "type": "boolean"
+      },
+      {
+        "name": "defaultChecked",
+        "type": "boolean"
+      },
+      {
+        "name": "onChange",
+        "type": "(checked: boolean) => void"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      },
+      {
+        "name": "label",
+        "type": "string"
+      },
+      {
+        "name": "indeterminate",
+        "type": "boolean",
+        "doc": "Some of what it stands for is ticked: a select-all over a partial selection."
+      },
+      {
+        "name": "aria-label",
+        "type": "string",
+        "doc": "Its name when there is no visible label, as in a table row."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "doc": "What a `Field` wires in: its label's target, its note, its error."
+      },
+      {
+        "name": "aria-labelledby",
+        "type": "string"
+      },
+      {
+        "name": "aria-describedby",
+        "type": "string"
+      },
+      {
+        "name": "aria-invalid",
+        "type": "boolean | 'false' | 'true' | 'grammar' | 'spelling'"
+      },
+      {
+        "name": "required",
+        "type": "boolean"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Collapsible": {
+    "props": [
+      {
+        "name": "open",
+        "type": "boolean"
+      },
+      {
+        "name": "defaultOpen",
+        "type": "boolean"
+      },
+      {
+        "name": "onOpenChange",
+        "type": "(open: boolean) => void"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "CollapsibleContent": {
+    "doc": "The body stays mounted while closed, so its height can animate both ways (the widget CSS tweens the grid row between 0fr and 1fr). `inert` takes a closed body out of the tab order, the accessibility tree and find-in-page.",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "CollapsibleTrigger": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "ColorInput": {
+    "doc": "A colour, picked or typed.",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "required": true,
+        "doc": "A colour: `#rrggbb` edits; anything else (a `color-mix()`) shows as a swatch."
+      },
+      {
+        "name": "onChange",
+        "type": "(hex: string) => void",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true,
+        "doc": "The accessible name for both the picker and the hex field."
+      },
+      {
+        "name": "placeholder",
+        "type": "string"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "ColorPairInput": {
+    "doc": "One colour in both modes, in one field: light on the left, dark on the right, so a pair is edited side by side instead of behind a mode switch.",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true,
+        "doc": "What the pair is, e.g. \"Background\"; each half is named \"<label>, light\" and \"<label>, dark\"."
+      },
+      {
+        "name": "light",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "dark",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(mode: Mode, hex: string) => void",
+        "required": true
+      },
+      {
+        "name": "darkDerived",
+        "type": "boolean",
+        "doc": "The dark value is worked out from the light one, not picked: drawn quieter."
+      },
+      {
+        "name": "placeholder",
+        "type": "string"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Combobox": {
+    "doc": "A select with a search field: one option of many, or several with `multiple`. The list filters as the reader types, and the keyboard, the placement and dismissal are the headless primitive's.",
+    "props": [
+      {
+        "name": "multiple",
+        "type": "boolean"
+      },
+      {
+        "name": "value",
+        "type": "string | string[] | null"
+      },
+      {
+        "name": "defaultValue",
+        "type": "string | string[] | null"
+      },
+      {
+        "name": "onValueChange",
+        "type": "((value: string | null) => void) | ((value: string[]) => void)"
+      },
+      {
+        "name": "options",
+        "type": "readonly ComboboxOption[]",
+        "required": true
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "doc": "Shown in the trigger while nothing is picked."
+      },
+      {
+        "name": "searchPlaceholder",
+        "type": "string"
+      },
+      {
+        "name": "emptyText",
+        "type": "string",
+        "doc": "Shown when the search matches nothing."
+      },
+      {
+        "name": "searchable",
+        "type": "boolean",
+        "doc": "With `false` the list has no search field: a select that draws its own rows."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      },
+      {
+        "name": "trigger",
+        "type": "ReactElement",
+        "doc": "Replaces the field-shaped trigger, for a picker opened from a button."
+      },
+      {
+        "name": "align",
+        "type": "'center' | 'end' | 'start'"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      },
+      {
+        "name": "aria-label",
+        "type": "string"
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "doc": "What a `Field` wires in: its label's target, its note, its error."
+      },
+      {
+        "name": "aria-labelledby",
+        "type": "string"
+      },
+      {
+        "name": "aria-describedby",
+        "type": "string"
+      },
+      {
+        "name": "aria-invalid",
+        "type": "boolean | 'false' | 'true' | 'grammar' | 'spelling'"
+      }
+    ]
+  },
+  "Count": {
+    "doc": "Text whose value changes in place: a figure, a total, a status. Pass the text as its only child. A change to the number in the same words counts; any other change crossfades. Marked `data-count`, so it also counts up when content arrives.",
+    "props": [
+      {
+        "name": "children",
+        "type": "string | number",
+        "required": true
+      }
+    ],
+    "native": 277
+  },
+  "DataGrid": {
+    "props": [
+      {
+        "name": "rows",
+        "type": "readonly Row[]",
+        "required": true
+      },
+      {
+        "name": "columns",
+        "type": "readonly DataGridColumn<Row>[]",
+        "required": true,
+        "doc": "Keep the array's identity stable (module scope, or a memo)."
+      },
+      {
+        "name": "getRowId",
+        "type": "(row: Row) => string",
+        "required": true,
+        "doc": "A stable id per row: selection is kept by it."
+      },
+      {
+        "name": "selectable",
+        "type": "boolean",
+        "doc": "Draws the checkbox column."
+      },
+      {
+        "name": "selection",
+        "type": "readonly string[]",
+        "doc": "The picked rows' ids. Leave out for the grid to hold them itself."
+      },
+      {
+        "name": "onSelectionChange",
+        "type": "(ids: string[]) => void"
+      },
+      {
+        "name": "defaultSort",
+        "type": "DataGridSort"
+      },
+      {
+        "name": "onSortChange",
+        "type": "(sort: DataGridSort | null) => void"
+      },
+      {
+        "name": "onRowClick",
+        "type": "(row: Row) => void",
+        "doc": "Makes rows pressable: with the pointer, or Enter on a focused row."
+      },
+      {
+        "name": "activeRowId",
+        "type": "string | null",
+        "doc": "The row that is open beside the grid."
+      },
+      {
+        "name": "empty",
+        "type": "ReactNode",
+        "doc": "Shown in place of the rows when there are none."
+      },
+      {
+        "name": "maxHeight",
+        "type": "string",
+        "doc": "A CSS length. Past it the rows scroll under a header that stays."
+      },
+      {
+        "name": "className",
+        "type": "string"
+      },
+      {
+        "name": "aria-label",
+        "type": "string"
+      },
+      {
+        "name": "getRowLabel",
+        "type": "(row: Row) => string",
+        "doc": "What a row is called, for its checkbox: \"Select Northwind\"."
+      }
+    ]
+  },
+  "Dialog": {
+    "doc": "A question or a task that must be dealt with before the page goes on. Focus moves into it and stays there, the page behind is inert and does not scroll, Escape and a press outside close it, and focus returns to what opened it: the headless primitive's. `DialogTitle` names it and `DialogDescription` describes it, wired by id. It is drawn outside the layout, in the theme of the scope it was written in.",
+    "props": [
+      {
+        "name": "open",
+        "type": "boolean"
+      },
+      {
+        "name": "onOpenChange",
+        "type": "(open: boolean) => void"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      }
+    ]
+  },
+  "DialogClose": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "DialogContent": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      },
+      {
+        "name": "showCloseButton",
+        "type": "boolean"
+      },
+      {
+        "name": "aria-label",
+        "type": "string",
+        "doc": "Its name where it has no `DialogTitle`."
+      }
+    ]
+  },
+  "DialogDescription": {
+    "doc": "Read after the name when the dialog opens.",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "DialogFooter": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "DialogHeader": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "DialogTitle": {
+    "doc": "The dialog's name: read when it opens.",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "DialogTrigger": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Empty": {
+    "props": [
+      {
+        "name": "title",
+        "type": "string"
+      },
+      {
+        "name": "description",
+        "type": "string"
+      },
+      {
+        "name": "icon",
+        "type": "ReactNode"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Field": {
+    "doc": "A control with its label above and a note under it. The label names the control and the note describes it (an error replaces the description and marks the control invalid), wired by id, so the pairing holds for a screen reader and a click on the label lands in the control.",
+    "props": [
+      {
+        "name": "label",
+        "type": "string"
+      },
+      {
+        "name": "error",
+        "type": "string"
+      },
+      {
+        "name": "description",
+        "type": "string"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "FilterBar": {
+    "doc": "The filters over a list or a table: a chip per condition and a button that adds one. The filters are the app's state (`value`, `onChange`), plain data; `applyFilters` narrows rows with them, or the app sends them to its server.",
+    "props": [
+      {
+        "name": "fields",
+        "type": "readonly FilterField<Row>[]",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "readonly Filter[]",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(filters: Filter[]) => void",
+        "required": true
+      },
+      {
+        "name": "addLabel",
+        "type": "string"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "doc": "Drawn at the row's end: a count, a sort, a view switch."
+      }
+    ]
+  },
+  "GridCard": {
+    "doc": "Themed card for grid layouts. Inherits radius, shadow, and colors from the theme via CSS variables.",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Heading": {
+    "props": [
+      {
+        "name": "level",
+        "type": "1 | 2 | 3"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "HoverCard": {
+    "doc": "A card that opens beside what it is about. It opens for a pointer and for keyboard focus alike, stays while either is on the trigger or the card, and Escape puts it away without moving either.",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "HoverCardContent": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "HoverCardTrigger": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Input": {
+    "props": [],
+    "native": 309
+  },
+  "Item": {
+    "props": [
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "description",
+        "type": "string"
+      },
+      {
+        "name": "media",
+        "type": "ReactNode"
+      },
+      {
+        "name": "actions",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Kanban": {
+    "props": [
+      {
+        "name": "columns",
+        "type": "readonly KanbanColumn[]",
+        "required": true
+      },
+      {
+        "name": "items",
+        "type": "readonly T[]",
+        "required": true,
+        "doc": "Every card, in order; a card's column is `columnOf` it."
+      },
+      {
+        "name": "itemKey",
+        "type": "(item: T) => string",
+        "required": true
+      },
+      {
+        "name": "columnOf",
+        "type": "(item: T) => string",
+        "required": true
+      },
+      {
+        "name": "card",
+        "type": "(item: T, column: KanbanColumn) => ReactNode",
+        "required": true,
+        "doc": "What a card shows."
+      },
+      {
+        "name": "cardLabel",
+        "type": "(item: T) => string",
+        "required": true,
+        "doc": "What a card is called to a screen reader."
+      },
+      {
+        "name": "onMove",
+        "type": "(key: string, column: string, before: string | null) => void",
+        "required": true,
+        "doc": "A card was let go in `column`, above the card keyed `before` (null: at the column's end). Put it there; the board draws it settling in."
+      },
+      {
+        "name": "onOpen",
+        "type": "(item: T) => void",
+        "doc": "A card was pressed, by pointer or by Enter or Space."
+      },
+      {
+        "name": "activeKey",
+        "type": "string | null",
+        "doc": "The card marked as the open one."
+      },
+      {
+        "name": "shown",
+        "type": "(item: T) => boolean",
+        "doc": "Which cards are drawn; a hidden card still counts in its column."
+      },
+      {
+        "name": "actions",
+        "type": "(column: KanbanColumn) => ReactNode",
+        "doc": "Buttons at the end of a column's head: its menu, an add button."
+      },
+      {
+        "name": "footer",
+        "type": "(column: KanbanColumn) => ReactNode",
+        "doc": "Drawn under a column's cards: a field for a new one, say."
+      },
+      {
+        "name": "empty",
+        "type": "ReactNode",
+        "doc": "Said in a column with no card."
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Kbd": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Label": {
+    "props": [
+      {
+        "name": "htmlFor",
+        "type": "string"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "MediaImage": {
+    "doc": "Themed image with radius, shadow, and optional caption. Inherits corner radius and shadow from theme CSS variables.",
+    "props": [
+      {
+        "name": "src",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "alt",
+        "type": "string"
+      },
+      {
+        "name": "caption",
+        "type": "string"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Menu": {
+    "doc": "A menu of actions under a trigger. Placement, dismissal, typeahead and the keyboard are the headless primitive's; this is its look. The list is drawn outside the layout, in the theme of the scope it was opened from. <Menu> <MenuTrigger render={<Button variant=\"outline\" />}>Actions</MenuTrigger> <MenuContent> <MenuItem icon={<Copy />} onClick={…}>Duplicate</MenuItem> </MenuContent> </Menu>",
+    "props": [
+      {
+        "name": "defaultOpen",
+        "type": "boolean",
+        "doc": "Whether the menu is initially open. To render a controlled menu, use the `open` prop instead."
+      },
+      {
+        "name": "loopFocus",
+        "type": "boolean",
+        "doc": "Whether to loop keyboard focus back to the first item when the end of the list is reached while using the arrow keys."
+      },
+      {
+        "name": "highlightItemOnHover",
+        "type": "boolean",
+        "doc": "Whether moving the pointer over items should highlight them. Disabling this prop allows CSS `:hover` to be differentiated from the `:focus` (`data-highlighted`) state."
+      },
+      {
+        "name": "modal",
+        "type": "boolean",
+        "doc": "Determines if the menu enters a modal state when open. - `true`: user interaction is limited to the menu: document page scroll is locked and pointer interactions on outside elements are disabled. - `false`: user interaction with the rest of the document is allowed."
+      },
+      {
+        "name": "onOpenChange",
+        "type": "(open: boolean, eventDetails: MenuRootChangeEventDetails) => void",
+        "doc": "Event handler called when the menu is opened or closed."
+      },
+      {
+        "name": "onOpenChangeComplete",
+        "type": "(open: boolean) => void",
+        "doc": "Event handler called after any animations complete when the menu is closed."
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "doc": "Whether the menu is currently open."
+      },
+      {
+        "name": "orientation",
+        "type": "'horizontal' | 'vertical'",
+        "doc": "The visual orientation of the menu. Controls whether roving focus uses up/down or left/right arrow keys."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "doc": "Whether the component should ignore user interaction."
+      },
+      {
+        "name": "closeParentOnEsc",
+        "type": "boolean",
+        "doc": "When in a submenu, determines whether pressing the Escape key closes the entire menu, or only the current child menu."
+      },
+      {
+        "name": "actionsRef",
+        "type": "RefObject<MenuRootActions | null>",
+        "doc": "A ref to imperative actions. - `unmount`: When specified, the menu will not be unmounted when closed. Instead, the `unmount` function must be called to unmount the menu manually. Useful when the menu's animation is controlled by an external library. - `close`: When specified, the menu can be closed imperatively."
+      },
+      {
+        "name": "triggerId",
+        "type": "string | null",
+        "doc": "ID of the trigger that the popover is associated with. This is useful in conjunction with the `open` prop to create a controlled popover. There's no need to specify this prop when the popover is uncontrolled (that is, when the `open` prop is not set)."
+      },
+      {
+        "name": "defaultTriggerId",
+        "type": "string | null",
+        "doc": "ID of the trigger that the popover is associated with. This is useful in conjunction with the `defaultOpen` prop to create an initially open popover."
+      },
+      {
+        "name": "handle",
+        "type": "MenuHandle<unknown>",
+        "doc": "A handle to associate the menu with a trigger. If specified, allows external triggers to control the menu's open state."
+      },
+      {
+        "name": "children",
+        "type": "ReactNode | PayloadChildRenderFunction<unknown>",
+        "doc": "The content of the popover. This can be a regular React node or a render function that receives the `payload` of the active trigger."
+      }
+    ]
+  },
+  "MenuCheckboxItem": {
+    "doc": "An item that stays in the menu and holds a tick: several may be on.",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "doc": "Overrides the text label to use when the item is matched during keyboard text navigation."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: MenuCheckboxItemState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "defaultChecked",
+        "type": "boolean",
+        "doc": "Whether the checkbox item is initially ticked. To render a controlled checkbox item, use the `checked` prop instead."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: MenuCheckboxItemState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "id",
+        "type": "string"
+      },
+      {
+        "name": "onClick",
+        "type": "(event: BaseUIEvent<MouseEvent<HTMLDivElement, MouseEvent>>) => void",
+        "doc": "The click handler for the menu item."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "doc": "Whether the component should ignore user interaction."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, MenuCheckboxItemState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "nativeButton",
+        "type": "boolean",
+        "doc": "Whether the component renders a native `<button>` element when replacing it via the `render` prop. Set to `true` if the rendered element is a native button."
+      },
+      {
+        "name": "closeOnClick",
+        "type": "boolean",
+        "doc": "Whether to close the menu when the item is clicked."
+      },
+      {
+        "name": "checked",
+        "type": "boolean",
+        "doc": "Whether the checkbox item is currently ticked. To render an uncontrolled checkbox item, use the `defaultChecked` prop instead."
+      },
+      {
+        "name": "onCheckedChange",
+        "type": "(checked: boolean, eventDetails: MenuRootChangeEventDetails) => void",
+        "doc": "Event handler called when the checkbox item is ticked or unticked."
+      },
+      {
+        "name": "icon",
+        "type": "ReactNode",
+        "doc": "Drawn before the label, in the muted ink."
+      },
+      {
+        "name": "hint",
+        "type": "ReactNode",
+        "doc": "Drawn after the label: a shortcut, a count."
+      },
+      {
+        "name": "tone",
+        "type": "'danger'",
+        "doc": "Reads as a destructive action."
+      }
+    ],
+    "native": 273
+  },
+  "MenuContent": {
+    "props": [
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: MenuPopupState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: MenuPopupState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "id",
+        "type": "string"
+      },
+      {
+        "name": "finalFocus",
+        "type": "boolean | RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | void | HTMLElement | null)",
+        "doc": "Determines the element to focus when the menu is closed. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (trigger or previously focused element). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, MenuPopupState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "side",
+        "type": "'bottom' | 'inline-end' | 'inline-start' | 'left' | 'right' | 'top'",
+        "doc": "Which side of the anchor element to align the popup against. May automatically change to avoid collisions."
+      },
+      {
+        "name": "sideOffset",
+        "type": "number | OffsetFunction",
+        "doc": "Distance between the anchor and the popup in pixels. Also accepts a function that returns the distance to read the dimensions of the anchor and positioner elements, along with its side and alignment. The function takes a `data` object parameter with the following properties: - `data.anchor`: the dimensions of the anchor element with properties `width` and `height`. - `data.positioner`: the dimensions of the positioner element with properties `width` and `height`. - `data.side`: which side of the anchor element the positioner is aligned against. - `data.align`: how the positioner is aligned relative to the specified side."
+      },
+      {
+        "name": "align",
+        "type": "'center' | 'end' | 'start'",
+        "doc": "How to align the popup relative to the specified side."
+      }
+    ],
+    "native": 273
+  },
+  "MenuGroup": {
+    "doc": "A run of items under a heading that names them.",
+    "props": [
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: MenuGroupState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "doc": "The content of the component."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: MenuGroupState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, MenuGroupState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "label",
+        "type": "ReactNode"
+      }
+    ],
+    "native": 274
+  },
+  "MenuItem": {
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "doc": "Overrides the text label to use when the item is matched during keyboard text navigation."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: MenuItemState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: MenuItemState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "id",
+        "type": "string"
+      },
+      {
+        "name": "onClick",
+        "type": "(event: BaseUIEvent<MouseEvent<HTMLDivElement, MouseEvent>>) => void",
+        "doc": "The click handler for the menu item."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "doc": "Whether the component should ignore user interaction."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, MenuItemState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "nativeButton",
+        "type": "boolean",
+        "doc": "Whether the component renders a native `<button>` element when replacing it via the `render` prop. Set to `true` if the rendered element is a native button."
+      },
+      {
+        "name": "closeOnClick",
+        "type": "boolean",
+        "doc": "Whether to close the menu when the item is clicked."
+      },
+      {
+        "name": "icon",
+        "type": "ReactNode",
+        "doc": "Drawn before the label, in the muted ink."
+      },
+      {
+        "name": "hint",
+        "type": "ReactNode",
+        "doc": "Drawn after the label: a shortcut, a count."
+      },
+      {
+        "name": "tone",
+        "type": "'danger'",
+        "doc": "Reads as a destructive action."
+      }
+    ],
+    "native": 273
+  },
+  "MenuRadioGroup": {
+    "props": [
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: MenuRadioGroupState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "doc": "The content of the component."
+      },
+      {
+        "name": "defaultValue",
+        "type": "any",
+        "doc": "The uncontrolled value of the radio item that should be initially selected. To render a controlled radio group, use the `value` prop instead."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: MenuRadioGroupState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "doc": "Whether the component should ignore user interaction."
+      },
+      {
+        "name": "value",
+        "type": "any",
+        "doc": "The controlled value of the radio item that should be currently selected. To render an uncontrolled radio group, use the `defaultValue` prop instead."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, MenuRadioGroupState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "onValueChange",
+        "type": "(value: any, eventDetails: MenuRootChangeEventDetails) => void",
+        "doc": "Function called when the selected value changes."
+      }
+    ],
+    "native": 274
+  },
+  "MenuRadioItem": {
+    "doc": "One of a `MenuRadioGroup`: picking it unpicks the others.",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "doc": "Overrides the text label to use when the item is matched during keyboard text navigation."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: MenuRadioItemState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: MenuRadioItemState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "id",
+        "type": "string"
+      },
+      {
+        "name": "onClick",
+        "type": "(event: BaseUIEvent<MouseEvent<HTMLDivElement, MouseEvent>>) => void",
+        "doc": "The click handler for the menu item."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "doc": "Whether the component should ignore user interaction."
+      },
+      {
+        "name": "value",
+        "type": "any",
+        "required": true,
+        "doc": "Value of the radio item. This is the value that will be set in the MenuRadioGroup when the item is selected."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, MenuRadioItemState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "nativeButton",
+        "type": "boolean",
+        "doc": "Whether the component renders a native `<button>` element when replacing it via the `render` prop. Set to `true` if the rendered element is a native button."
+      },
+      {
+        "name": "closeOnClick",
+        "type": "boolean",
+        "doc": "Whether to close the menu when the item is clicked."
+      },
+      {
+        "name": "icon",
+        "type": "ReactNode",
+        "doc": "Drawn before the label, in the muted ink."
+      },
+      {
+        "name": "hint",
+        "type": "ReactNode",
+        "doc": "Drawn after the label: a shortcut, a count."
+      },
+      {
+        "name": "tone",
+        "type": "'danger'",
+        "doc": "Reads as a destructive action."
+      }
+    ],
+    "native": 273
+  },
+  "MenuSeparator": {
+    "props": [
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "MenuSub": {
+    "doc": "A menu that opens from an item of another. Its content is a `MenuContent`.",
+    "props": [
+      {
+        "name": "onOpenChange",
+        "type": "(open: boolean, eventDetails: MenuRootChangeEventDetails) => void",
+        "doc": "Event handler called when the menu is opened or closed."
+      },
+      {
+        "name": "closeParentOnEsc",
+        "type": "boolean",
+        "doc": "When in a submenu, determines whether pressing the Escape key closes the entire menu, or only the current child menu."
+      },
+      {
+        "name": "children",
+        "type": "ReactNode | PayloadChildRenderFunction<unknown>",
+        "doc": "The content of the popover. This can be a regular React node or a render function that receives the `payload` of the active trigger."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "doc": "Whether the component should ignore user interaction."
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "doc": "Whether the menu is currently open."
+      },
+      {
+        "name": "defaultOpen",
+        "type": "boolean",
+        "doc": "Whether the menu is initially open. To render a controlled menu, use the `open` prop instead."
+      },
+      {
+        "name": "loopFocus",
+        "type": "boolean",
+        "doc": "Whether to loop keyboard focus back to the first item when the end of the list is reached while using the arrow keys."
+      },
+      {
+        "name": "highlightItemOnHover",
+        "type": "boolean",
+        "doc": "Whether moving the pointer over items should highlight them. Disabling this prop allows CSS `:hover` to be differentiated from the `:focus` (`data-highlighted`) state."
+      },
+      {
+        "name": "onOpenChangeComplete",
+        "type": "(open: boolean) => void",
+        "doc": "Event handler called after any animations complete when the menu is closed."
+      },
+      {
+        "name": "orientation",
+        "type": "'horizontal' | 'vertical'",
+        "doc": "The visual orientation of the menu. Controls whether roving focus uses up/down or left/right arrow keys."
+      },
+      {
+        "name": "actionsRef",
+        "type": "RefObject<MenuRootActions | null>",
+        "doc": "A ref to imperative actions. - `unmount`: When specified, the menu will not be unmounted when closed. Instead, the `unmount` function must be called to unmount the menu manually. Useful when the menu's animation is controlled by an external library. - `close`: When specified, the menu can be closed imperatively."
+      },
+      {
+        "name": "triggerId",
+        "type": "string | null",
+        "doc": "ID of the trigger that the popover is associated with. This is useful in conjunction with the `open` prop to create a controlled popover. There's no need to specify this prop when the popover is uncontrolled (that is, when the `open` prop is not set)."
+      },
+      {
+        "name": "defaultTriggerId",
+        "type": "string | null",
+        "doc": "ID of the trigger that the popover is associated with. This is useful in conjunction with the `defaultOpen` prop to create an initially open popover."
+      },
+      {
+        "name": "handle",
+        "type": "MenuHandle<unknown>",
+        "doc": "A handle to associate the menu with a trigger. If specified, allows external triggers to control the menu's open state."
+      }
+    ]
+  },
+  "MenuSubTrigger": {
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "doc": "Overrides the text label to use when the item is matched during keyboard text navigation."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: MenuSubmenuTriggerState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: MenuSubmenuTriggerState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "id",
+        "type": "string"
+      },
+      {
+        "name": "onClick",
+        "type": "(event: BaseUIEvent<MouseEvent<HTMLDivElement, MouseEvent>>) => void"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "doc": "Whether the component should ignore user interaction."
+      },
+      {
+        "name": "openOnHover",
+        "type": "boolean",
+        "doc": "Whether the menu should also open when the trigger is hovered."
+      },
+      {
+        "name": "closeDelay",
+        "type": "number",
+        "doc": "How long to wait before closing the menu that was opened on hover. Specified in milliseconds. Requires the `openOnHover` prop."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, MenuSubmenuTriggerState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "nativeButton",
+        "type": "boolean",
+        "doc": "Whether the component renders a native `<button>` element when replacing it via the `render` prop. Set to `true` if the rendered element is a native button."
+      },
+      {
+        "name": "delay",
+        "type": "number",
+        "doc": "How long to wait before the menu may be opened on hover. Specified in milliseconds. Requires the `openOnHover` prop."
+      },
+      {
+        "name": "icon",
+        "type": "ReactNode",
+        "doc": "Drawn before the label, in the muted ink."
+      }
+    ],
+    "native": 273
+  },
+  "MenuTrigger": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "doc": "Whether the component should ignore user interaction."
+      },
+      {
+        "name": "handle",
+        "type": "MenuHandle<unknown>",
+        "doc": "A handle to associate the trigger with a menu."
+      },
+      {
+        "name": "payload",
+        "type": "unknown",
+        "doc": "A payload to pass to the menu when it is opened."
+      },
+      {
+        "name": "delay",
+        "type": "number",
+        "doc": "How long to wait before the menu may be opened on hover. Specified in milliseconds. Requires the `openOnHover` prop."
+      },
+      {
+        "name": "closeDelay",
+        "type": "number",
+        "doc": "How long to wait before closing the menu that was opened on hover. Specified in milliseconds. Requires the `openOnHover` prop."
+      },
+      {
+        "name": "openOnHover",
+        "type": "boolean",
+        "doc": "Whether the menu should also open when the trigger is hovered."
+      },
+      {
+        "name": "nativeButton",
+        "type": "boolean",
+        "doc": "Whether the component renders a native `<button>` element when replacing it via the `render` prop. Set to `false` if the rendered element is not a button (for example, `<div>`)."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: MenuTriggerState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, MenuTriggerState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: MenuTriggerState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      }
+    ],
+    "native": 283
+  },
+  "Nav": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: NavPartState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, NavPartState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: NavPartState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "defaultExpanded",
+        "type": "string[]",
+        "doc": "Groups open when nothing controls them. Read it from the request on the server, if you persist it, so the first paint is already right. Nothing here reads storage — `onExpandedChange` is the other half."
+      },
+      {
+        "name": "expanded",
+        "type": "string[]"
+      },
+      {
+        "name": "onExpandedChange",
+        "type": "(expanded: string[]) => void"
+      },
+      {
+        "name": "store",
+        "type": "NavStore",
+        "doc": "An explicit `Nav.createStore()` handle. Must be stable for the Root's life."
+      },
+      {
+        "name": "guide",
+        "type": "'branches' | 'indent' | 'none' | 'rail'",
+        "doc": "What every list draws down its left edge, unless it says otherwise."
+      },
+      {
+        "name": "loop",
+        "type": "boolean",
+        "doc": "Wrap at the ends when arrowing past the first or last row."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "doc": "Disables every row at once — a read-only view of the tree."
+      },
+      {
+        "name": "typeahead",
+        "type": "boolean",
+        "doc": "Seek a row by typing its label."
+      }
+    ],
+    "native": 274
+  },
+  "Nav.Action": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: NavPartState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, NavPartState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: NavPartState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      }
+    ],
+    "native": 274
+  },
+  "Nav.Group": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: NavGroupState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, NavGroupState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: NavGroupState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "required": true,
+        "doc": "Identifies the group in the expanded set, and in persistence."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      }
+    ],
+    "native": 274
+  },
+  "Nav.Item": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: NavItemState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, NavItemState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: NavItemState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "required": true,
+        "doc": "Identifies the row for roving focus and typeahead."
+      },
+      {
+        "name": "active",
+        "type": "boolean",
+        "doc": "The route this row points at is the one being shown."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      },
+      {
+        "name": "icon",
+        "type": "ReactNode",
+        "doc": "Drawn before the label."
+      },
+      {
+        "name": "count",
+        "type": "ReactNode",
+        "doc": "Drawn at the row's end: an unread count, a shortcut."
+      }
+    ],
+    "native": 274
+  },
+  "Nav.List": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: NavListState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, NavListState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: NavListState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "guide",
+        "type": "'branches' | 'indent' | 'none' | 'rail'",
+        "doc": "What this list draws down its left edge, overriding the Root's default: `\"indent\"` for space alone, `\"rail\"` for a line down it, `\"branches\"` to turn that line into each row that forks. Draw them yourself from `data-indent` / `data-rail` / `data-branches` — the package publishes the signal, never the geometry."
+      },
+      {
+        "name": "keepMounted",
+        "type": "boolean",
+        "doc": "Keep a collapsed list in the DOM behind `hidden=\"until-found\"`, so the browser's find-in-page can reveal it. Costs the rows staying mounted."
+      }
+    ],
+    "native": 274
+  },
+  "Nav.Section": {
+    "props": [],
+    "native": 280
+  },
+  "Nav.Trigger": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: NavTriggerState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, NavTriggerState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: NavTriggerState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "active",
+        "type": "boolean"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      },
+      {
+        "name": "icon",
+        "type": "ReactNode",
+        "doc": "Drawn before the label."
+      },
+      {
+        "name": "count",
+        "type": "ReactNode",
+        "doc": "Drawn at the row's end: an unread count, a shortcut."
+      }
+    ],
+    "native": 274
+  },
+  "NavTree": {
+    "doc": "A file list: a tree of folders and files drawn from data, with one file open. Folders open and close on their own; `value` is the open file.",
+    "props": [
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: NavPartState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: NavPartState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "doc": "Disables every row at once — a read-only view of the tree."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, NavPartState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "store",
+        "type": "NavStore",
+        "doc": "An explicit `Nav.createStore()` handle. Must be stable for the Root's life."
+      },
+      {
+        "name": "expanded",
+        "type": "string[]"
+      },
+      {
+        "name": "defaultExpanded",
+        "type": "string[]",
+        "doc": "Groups open when nothing controls them. Read it from the request on the server, if you persist it, so the first paint is already right. Nothing here reads storage — `onExpandedChange` is the other half."
+      },
+      {
+        "name": "onExpandedChange",
+        "type": "(expanded: string[]) => void"
+      },
+      {
+        "name": "guide",
+        "type": "'branches' | 'indent' | 'none' | 'rail'",
+        "doc": "What every list draws down its left edge, unless it says otherwise."
+      },
+      {
+        "name": "loop",
+        "type": "boolean",
+        "doc": "Wrap at the ends when arrowing past the first or last row."
+      },
+      {
+        "name": "typeahead",
+        "type": "boolean",
+        "doc": "Seek a row by typing its label."
+      },
+      {
+        "name": "nodes",
+        "type": "readonly NavNode[]",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "string | null"
+      },
+      {
+        "name": "onValueChange",
+        "type": "(id: string) => void"
+      }
+    ],
+    "native": 274
+  },
+  "Pagination": {
+    "props": [
+      {
+        "name": "page",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "totalPages",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "onPageChange",
+        "type": "(page: number) => void"
+      },
+      {
+        "name": "aria-label",
+        "type": "string",
+        "doc": "What is paged, where a page holds more than one pager: \"Deals pages\"."
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Popover": {
+    "doc": "A panel that opens beside its trigger and holds anything: a short form, a list of people, a note. It closes on an outside press and on Escape, keeps clear of the window's edges, and returns focus to the trigger. The panel is drawn outside the layout, in the theme of the scope it was opened from.",
+    "props": [
+      {
+        "name": "defaultOpen",
+        "type": "boolean",
+        "doc": "Whether the popover is initially open. To render a controlled popover, use the `open` prop instead."
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "doc": "Whether the popover is currently open."
+      },
+      {
+        "name": "onOpenChange",
+        "type": "(open: boolean, eventDetails: PopoverRootChangeEventDetails) => void",
+        "doc": "Event handler called when the popover is opened or closed."
+      },
+      {
+        "name": "onOpenChangeComplete",
+        "type": "(open: boolean) => void",
+        "doc": "Event handler called after any animations complete when the popover is opened or closed."
+      },
+      {
+        "name": "actionsRef",
+        "type": "RefObject<PopoverRootActions | null>",
+        "doc": "A ref to imperative actions. - `unmount`: When specified, the popover will not be unmounted when closed. Instead, the `unmount` function must be called to unmount the popover manually. Useful when the popover's animation is controlled by an external library. - `close`: Closes the dialog imperatively when called."
+      },
+      {
+        "name": "modal",
+        "type": "boolean | 'trap-focus'",
+        "doc": "Determines if the popover enters a modal state when open. - `true`: user interaction is limited to the popover: document page scroll is locked, and pointer interactions on outside elements are disabled. - `false`: user interaction with the rest of the document is allowed. - `'trap-focus'`: focus is trapped inside the popover, but document page scroll is not locked and pointer interactions outside of it remain enabled. When `modal` is `true`, focus trapping is enabled only if `<Popover.Close>` is rendered inside `<Popover.Popup>`. It can be visually hidden with your own CSS if needed, such as Tailwind's `sr-only` utility. When `modal` is `'trap-focus'`, render `<Popover.Close>` inside `<Popover.Popup>` so touch screen readers can escape the popup."
+      },
+      {
+        "name": "triggerId",
+        "type": "string | null",
+        "doc": "ID of the trigger that the popover is associated with. This is useful in conjunction with the `open` prop to create a controlled popover. There's no need to specify this prop when the popover is uncontrolled (that is, when the `open` prop is not set)."
+      },
+      {
+        "name": "defaultTriggerId",
+        "type": "string | null",
+        "doc": "ID of the trigger that the popover is associated with. This is useful in conjunction with the `defaultOpen` prop to create an initially open popover."
+      },
+      {
+        "name": "handle",
+        "type": "PopoverHandle<unknown>",
+        "doc": "A handle to associate the popover with a trigger. If specified, allows external triggers to control the popover's open state."
+      },
+      {
+        "name": "children",
+        "type": "ReactNode | PayloadChildRenderFunction<unknown>",
+        "doc": "The content of the popover. This can be a regular React node or a render function that receives the `payload` of the active trigger."
+      }
+    ]
+  },
+  "PopoverClose": {
+    "props": [
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: PopoverCloseState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: PopoverCloseState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, PopoverCloseState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "nativeButton",
+        "type": "boolean",
+        "doc": "Whether the component renders a native `<button>` element when replacing it via the `render` prop. Set to `false` if the rendered element is not a button (for example, `<div>`)."
+      }
+    ],
+    "native": 285
+  },
+  "PopoverContent": {
+    "props": [
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: PopoverPopupState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: PopoverPopupState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "initialFocus",
+        "type": "boolean | RefObject<HTMLElement | null> | ((openType: InteractionType) => boolean | void | HTMLElement | null)",
+        "doc": "Determines the element to focus when the popover is opened. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (first tabbable element or popup). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing."
+      },
+      {
+        "name": "finalFocus",
+        "type": "boolean | RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | void | HTMLElement | null)",
+        "doc": "Determines the element to focus when the popover is closed. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (trigger or previously focused element). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, PopoverPopupState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "side",
+        "type": "'bottom' | 'inline-end' | 'inline-start' | 'left' | 'right' | 'top'",
+        "doc": "Which side of the anchor element to align the popup against. May automatically change to avoid collisions."
+      },
+      {
+        "name": "sideOffset",
+        "type": "number | OffsetFunction",
+        "doc": "Distance between the anchor and the popup in pixels. Also accepts a function that returns the distance to read the dimensions of the anchor and positioner elements, along with its side and alignment. The function takes a `data` object parameter with the following properties: - `data.anchor`: the dimensions of the anchor element with properties `width` and `height`. - `data.positioner`: the dimensions of the positioner element with properties `width` and `height`. - `data.side`: which side of the anchor element the positioner is aligned against. - `data.align`: how the positioner is aligned relative to the specified side."
+      },
+      {
+        "name": "align",
+        "type": "'center' | 'end' | 'start'",
+        "doc": "How to align the popup relative to the specified side."
+      }
+    ],
+    "native": 275
+  },
+  "PopoverTitle": {
+    "props": [
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: PopoverTitleState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: PopoverTitleState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, PopoverTitleState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      }
+    ],
+    "native": 275
+  },
+  "PopoverTrigger": {
+    "props": [
+      {
+        "name": "nativeButton",
+        "type": "boolean",
+        "doc": "Whether the component renders a native `<button>` element when replacing it via the `render` prop. Set to `false` if the rendered element is not a button (for example, `<div>`). Whether the component renders a native `<button>` element when replacing it via the `render` prop. Set to `false` if the rendered element is not a button (e.g. `<div>`)."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "doc": "ID of the trigger. In addition to being forwarded to the rendered element, it is also used to specify the active trigger for the popover in controlled mode (with the PopoverRoot `triggerId` prop)."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: PopoverTriggerState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, PopoverTriggerState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: PopoverTriggerState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "handle",
+        "type": "PopoverHandle<unknown>",
+        "doc": "A handle to associate the trigger with a popover."
+      },
+      {
+        "name": "payload",
+        "type": "unknown",
+        "doc": "A payload to pass to the popover when it is opened."
+      },
+      {
+        "name": "openOnHover",
+        "type": "boolean",
+        "doc": "Whether the popover should also open when the trigger is hovered."
+      },
+      {
+        "name": "delay",
+        "type": "number",
+        "doc": "How long to wait before the popover may be opened on hover. Specified in milliseconds. Requires the `openOnHover` prop."
+      },
+      {
+        "name": "closeDelay",
+        "type": "number",
+        "doc": "How long to wait before closing the popover that was opened on hover. Specified in milliseconds. Requires the `openOnHover` prop."
+      }
+    ],
+    "native": 284
+  },
+  "Progress": {
+    "props": [
+      {
+        "name": "value",
+        "type": "number"
+      },
+      {
+        "name": "max",
+        "type": "number"
+      },
+      {
+        "name": "aria-label",
+        "type": "string",
+        "doc": "What is progressing. Without a name a screen reader says only \"progress bar\"."
+      },
+      {
+        "name": "aria-labelledby",
+        "type": "string",
+        "doc": "The id of visible text that names it, in place of `aria-label`."
+      },
+      {
+        "name": "aria-valuetext",
+        "type": "string",
+        "doc": "The value in words (\"3 of 8 steps\"), where a percentage says too little."
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "QuoteBlock": {
+    "doc": "Styled blockquote with optional attribution. Uses theme heading font for the quote and secondary font for attribution.",
+    "props": [
+      {
+        "name": "quote",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "attribution",
+        "type": "string"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "RadioGroup": {
+    "props": [
+      {
+        "name": "value",
+        "type": "string"
+      },
+      {
+        "name": "defaultValue",
+        "type": "string"
+      },
+      {
+        "name": "onValueChange",
+        "type": "(value: string) => void"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      },
+      {
+        "name": "aria-label",
+        "type": "string",
+        "doc": "What is being chosen: the group's name for a screen reader."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "doc": "What a `Field` wires in: its label, its note."
+      },
+      {
+        "name": "aria-labelledby",
+        "type": "string"
+      },
+      {
+        "name": "aria-describedby",
+        "type": "string"
+      }
+    ]
+  },
+  "RadioGroupItem": {
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Rating": {
+    "doc": "A score as a row of marks: stars, hearts or circles, in the theme's ink. Read-only, it is one image (\"4.4 out of 5\") and fills a fraction of a mark. As an input it is a radio group of whole marks, so the arrow keys move along it as along any radio group, and pointing at a mark shows what picking it would give.",
+    "props": [
+      {
+        "name": "value",
+        "type": "number",
+        "doc": "The score; a fraction fills part of a mark where the rating is read-only."
+      },
+      {
+        "name": "defaultValue",
+        "type": "number"
+      },
+      {
+        "name": "onValueChange",
+        "type": "(value: number) => void"
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "doc": "How many marks."
+      },
+      {
+        "name": "shape",
+        "type": "'circle' | 'heart' | 'star'",
+        "doc": "The mark it is drawn in: a star unless told otherwise."
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "doc": "What is rated: the group's name for a screen reader."
+      },
+      {
+        "name": "readOnly",
+        "type": "boolean",
+        "doc": "Shows the score without letting the reader change it."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      },
+      {
+        "name": "size",
+        "type": "'lg' | 'md' | 'sm'"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "ScrollArea": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Section": {
+    "doc": "Section wrapper with themed padding and background. Uses .td-section for styling via CSS variables. Accepts any HTML attributes (e.g. `data-*`) for layout-variant styling.",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "variant",
+        "type": "string | null"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ],
+    "native": 276
+  },
+  "Select": {
+    "props": [
+      {
+        "name": "value",
+        "type": "string"
+      },
+      {
+        "name": "defaultValue",
+        "type": "string"
+      },
+      {
+        "name": "onValueChange",
+        "type": "(value: string) => void"
+      },
+      {
+        "name": "placeholder",
+        "type": "string"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      },
+      {
+        "name": "options",
+        "type": "{ value: string; label: string; }[]",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      },
+      {
+        "name": "aria-label",
+        "type": "string",
+        "doc": "Its name when no label points at it."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "doc": "What a `Field` wires in: its label's target, its note, its error."
+      },
+      {
+        "name": "name",
+        "type": "string"
+      },
+      {
+        "name": "required",
+        "type": "boolean"
+      },
+      {
+        "name": "aria-labelledby",
+        "type": "string"
+      },
+      {
+        "name": "aria-describedby",
+        "type": "string"
+      },
+      {
+        "name": "aria-invalid",
+        "type": "boolean | 'false' | 'true' | 'grammar' | 'spelling'"
+      }
+    ]
+  },
+  "Separator": {
+    "props": [
+      {
+        "name": "orientation",
+        "type": "'horizontal' | 'vertical'"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Shell": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: ShellPartState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, ShellPartState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: ShellPartState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "defaultOpen",
+        "type": "boolean",
+        "doc": "Where the sidebar starts when nothing controls it. Read it from the request on the server, if you persist it, so the first paint is already right rather than snapping a frame later. Nothing here reads storage — see `onOpenChange` for the other half."
+      },
+      {
+        "name": "open",
+        "type": "boolean"
+      },
+      {
+        "name": "onOpenChange",
+        "type": "(open: boolean) => void"
+      },
+      {
+        "name": "store",
+        "type": "ShellStore",
+        "doc": "An explicit `Shell.createStore()` handle, for when the state has to be reachable from outside this tree. Must be stable for the Root's lifetime."
+      }
+    ],
+    "native": 274
+  },
+  "Shell.Header": {
+    "props": [],
+    "native": 280
+  },
+  "Shell.Page": {
+    "props": [],
+    "native": 280
+  },
+  "Shell.Sidebar": {
+    "props": [
+      {
+        "name": "className",
+        "type": "string | ((state: ShellSidebarState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, ShellSidebarState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: ShellSidebarState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "side",
+        "type": "'left' | 'right'"
+      },
+      {
+        "name": "onResize",
+        "type": "(width: number) => void",
+        "doc": "The panel's settled width, in pixels — fired once a drag ends, never per frame, and whenever anything else resizes it. Persist it if you want it remembered, and restore it as the custom property rather than as a prop: the width is CSS's, and this is only the measurement coming back."
+      },
+      {
+        "name": "resizable",
+        "type": "boolean",
+        "doc": "Drag the edge, or focus it and use the arrow keys."
+      },
+      {
+        "name": "peek",
+        "type": "boolean",
+        "doc": "While collapsed, resting the pointer on the window's edge floats it out."
+      }
+    ],
+    "native": 275
+  },
+  "Shell.SidebarHeader": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Shell.Trigger": {
+    "props": [
+      {
+        "name": "className",
+        "type": "string | ((state: ShellPartState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, ShellPartState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: ShellPartState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "when",
+        "type": "'collapsed' | 'expanded'"
+      }
+    ],
+    "native": 285
+  },
+  "Shell.Viewport": {
+    "props": [
+      {
+        "name": "className",
+        "type": "string | ((state: ShellPartState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, ShellPartState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: ShellPartState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      }
+    ],
+    "native": 275
+  },
+  "Skeleton": {
+    "props": [
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Slider": {
+    "doc": "A number the reader drags, drawn as one bar: the label sits inside on the left, the live value on the right, and a thin mark shows the position over a fill one step stronger than the track. Faint ticks split the track into tenths, with a taller one at zero when the range crosses it. Ported from the Intentface site's `DemoSlider` (Bloom Studio), onto the `--td-*` tokens so a brand theme reaches it: ink and alpha only, no hue, and the theme's corner for the bar's shape (a pill under a round theme). A native `<input type=\"range\">` lies invisibly over the whole bar, so drag, keyboard and screen readers come free; the visuals only follow it. `orientation=\"vertical\"` stands the bar up beside something it belongs to. Too narrow for words, the label becomes the input's accessible name, an `icon` may replace the mark as the thumb, and the readout sits inside at the foot. The thumb's travel stops above the readout, so the two never overlap. It fills its parent's height.",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "number"
+      },
+      {
+        "name": "defaultValue",
+        "type": "number"
+      },
+      {
+        "name": "min",
+        "type": "number"
+      },
+      {
+        "name": "max",
+        "type": "number"
+      },
+      {
+        "name": "step",
+        "type": "number"
+      },
+      {
+        "name": "onChange",
+        "type": "(value: number) => void"
+      },
+      {
+        "name": "readout",
+        "type": "string | ((value: number) => string)",
+        "doc": "The value as people think of it (\"64%\", \"1.25×\"). A function shapes each value as it changes; left out, the raw number shows."
+      },
+      {
+        "name": "ends",
+        "type": "[string, string]",
+        "doc": "Captions under the bar's two ends. Horizontal only."
+      },
+      {
+        "name": "orientation",
+        "type": "'horizontal' | 'vertical'"
+      },
+      {
+        "name": "icon",
+        "type": "ReactNode",
+        "doc": "Vertical only: a glyph that rides the track as the thumb."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Spinner": {
+    "props": [
+      {
+        "name": "size",
+        "type": "'default' | 'lg' | 'sm'"
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "doc": "What is being waited for. Pass `''` where text beside it already says."
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "StatCard": {
+    "doc": "Metric display component for stats layouts. Shows a large themed value with a muted label below.",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Switch": {
+    "props": [
+      {
+        "name": "checked",
+        "type": "boolean"
+      },
+      {
+        "name": "defaultChecked",
+        "type": "boolean"
+      },
+      {
+        "name": "onChange",
+        "type": "(checked: boolean) => void"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      },
+      {
+        "name": "label",
+        "type": "string"
+      },
+      {
+        "name": "aria-label",
+        "type": "string",
+        "doc": "Its name when there is no visible label."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "doc": "What a `Field` wires in: its label's target, its note."
+      },
+      {
+        "name": "aria-labelledby",
+        "type": "string"
+      },
+      {
+        "name": "aria-describedby",
+        "type": "string"
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Table": {
+    "props": [],
+    "native": 278
+  },
+  "TableBody": {
+    "props": [],
+    "native": 278
+  },
+  "TableCell": {
+    "props": [],
+    "native": 287
+  },
+  "TableHead": {
+    "props": [],
+    "native": 284
+  },
+  "TableHeader": {
+    "props": [],
+    "native": 278
+  },
+  "TableRow": {
+    "props": [],
+    "native": 278
+  },
+  "Tabs": {
+    "props": [
+      {
+        "name": "defaultValue",
+        "type": "string"
+      },
+      {
+        "name": "value",
+        "type": "string"
+      },
+      {
+        "name": "onValueChange",
+        "type": "(value: string) => void"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "TabsContent": {
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "TabsList": {
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      },
+      {
+        "name": "aria-label",
+        "type": "string",
+        "doc": "What the tabs switch between: the list's name for a screen reader."
+      },
+      {
+        "name": "aria-labelledby",
+        "type": "string"
+      }
+    ]
+  },
+  "TabsTrigger": {
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "TabStrip": {
+    "props": [
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: TabsPartState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "children",
+        "type": "ReactNode"
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: TabsPartState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, TabsPartState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "defaultValue",
+        "type": "string | null"
+      },
+      {
+        "name": "value",
+        "type": "string | null"
+      },
+      {
+        "name": "onValueChange",
+        "type": "(value: string | null, eventDetails: TabsRootChangeEventDetails) => void",
+        "doc": "Called before the selection changes. `eventDetails.cancel()` keeps it, except after a close."
+      },
+      {
+        "name": "defaultItems",
+        "type": "string[]"
+      },
+      {
+        "name": "items",
+        "type": "string[]"
+      },
+      {
+        "name": "onItemsChange",
+        "type": "(items: string[], eventDetails: TabsRootChangeEventDetails) => void",
+        "doc": "Called before a tab is added, removed or moved. Cancelling a close keeps the tab."
+      },
+      {
+        "name": "selectOnClose",
+        "type": "'adjacent' | 'recent'",
+        "doc": "Where the selection lands when a tab is closed. Unset means nowhere."
+      },
+      {
+        "name": "store",
+        "type": "TabsStore",
+        "doc": "An explicit `Tabs.createStore()` handle. Must be stable for the Root's life."
+      },
+      {
+        "name": "orientation",
+        "type": "'horizontal' | 'vertical'"
+      },
+      {
+        "name": "loop",
+        "type": "boolean",
+        "doc": "Wrap at the ends of the collection when arrowing."
+      },
+      {
+        "name": "activateOnFocus",
+        "type": "boolean",
+        "doc": "Select on arrow rather than only on Enter/Space."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "doc": "Disables every tab at once — a read-only view of the collection."
+      },
+      {
+        "name": "dismissOnEscape",
+        "type": "boolean",
+        "doc": "Escape closes whatever is open. The only dismissal the primitive takes on: a non-modal surface is one you work behind, so an outside press belongs to the page, not to us."
+      },
+      {
+        "name": "peek",
+        "type": "boolean"
+      }
+    ],
+    "native": 274
+  },
+  "TabStrip.Bar": {
+    "props": [],
+    "native": 280
+  },
+  "TabStrip.List": {
+    "props": [
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: TabsPartState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: TabsPartState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, TabsPartState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "children",
+        "type": "ReactNode | ((value: string, index: number) => ReactNode)",
+        "doc": "Plain children when you are laying the strip out yourself. A function renders one call per tab, in order, and saves you the map, the keys and a subscription of your own."
+      }
+    ],
+    "native": 274
+  },
+  "TabStrip.Preview": {
+    "props": [
+      {
+        "name": "className",
+        "type": "string"
+      },
+      {
+        "name": "children",
+        "type": "(id: string) => ReactNode",
+        "required": true
+      },
+      {
+        "name": "side",
+        "type": "'bottom' | 'left' | 'right' | 'top'"
+      },
+      {
+        "name": "align",
+        "type": "'center' | 'end' | 'start'"
+      }
+    ]
+  },
+  "TabStrip.Tab": {
+    "props": [
+      {
+        "name": "className",
+        "type": "string | ((state: TabsTriggerState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, TabsTriggerState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: TabsTriggerState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "doc": "Required outside a `Tabs.List`; inside one it comes from the collection."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean"
+      },
+      {
+        "name": "openOnHover",
+        "type": "boolean",
+        "doc": "Open the tab when the mouse rests on it. Touch has no hover, so a tap still presses."
+      },
+      {
+        "name": "openDelay",
+        "type": "number",
+        "doc": "How long the mouse rests on the tab before it opens, in ms. Needs `openOnHover`."
+      },
+      {
+        "name": "closeDelay",
+        "type": "number",
+        "doc": "How long a hover-opened tab stays open after the mouse leaves, in ms. Needs `openOnHover`."
+      },
+      {
+        "name": "icon",
+        "type": "ReactNode"
+      },
+      {
+        "name": "closable",
+        "type": "boolean",
+        "doc": "Draws a close button that removes the tab from the collection."
+      },
+      {
+        "name": "current",
+        "type": "boolean",
+        "doc": "With `peek`: this tab is the page that is open."
+      }
+    ],
+    "native": 275
+  },
+  "TabStrip.Viewport": {
+    "props": [
+      {
+        "name": "style",
+        "type": "CSSProperties | ((state: TabsViewportState) => CSSProperties | undefined)",
+        "doc": "Style applied to the element, or a function that returns a style object based on the component's state."
+      },
+      {
+        "name": "className",
+        "type": "string | ((state: TabsViewportState) => string | undefined)",
+        "doc": "CSS class applied to the element, or a function that returns a class based on the component's state."
+      },
+      {
+        "name": "render",
+        "type": "ReactElement | ComponentRenderFn<HTMLProps, TabsViewportState>",
+        "doc": "Allows you to replace the component's HTML element with a different tag, or compose it with another component. Accepts a `ReactElement` or a function that returns the element to render."
+      },
+      {
+        "name": "children",
+        "type": "(value: string) => ReactNode",
+        "doc": "Renders the content for whatever is open. Not called when nothing is."
+      }
+    ],
+    "native": 274
+  },
+  "Text": {
+    "props": [
+      {
+        "name": "variant",
+        "type": "'body' | 'muted' | 'secondary' | 'small'"
+      },
+      {
+        "name": "as",
+        "type": "'div' | 'p' | 'span'"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Textarea": {
+    "props": [],
+    "native": 292
+  },
+  "ThemeScope": {
+    "doc": "Scoping wrapper that injects CSS variables from a ThemeDefinition. Within this scope: - shadcn tokens (--primary, --radius, etc.) resolve to theme values, so any shadcn component automatically picks up the theme - document tokens (--td-*) are available for view components and layouts - the theme's `components`/`hooks` CSS (M4) is emitted into the td-components / td-hooks layers declared in index.css, so it overrides the td-base themed-document rules. Empty for a Stage-1 theme (renders nothing). Usage: <ThemeScope theme={theme} mode={isDark ? 'dark' : 'light'}> <GenUiView spec={spec} data={{}} inheritTheme /> </ThemeScope>",
+    "props": [
+      {
+        "name": "theme",
+        "type": "ThemeDefinition",
+        "required": true
+      },
+      {
+        "name": "mode",
+        "type": "'dark' | 'light'",
+        "doc": "Which palette to emit. `dark` also sets `data-dark=\"true\"`, which turns on the widgets' dark lighting. Default `light`."
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Toggle": {
+    "props": [
+      {
+        "name": "pressed",
+        "type": "boolean"
+      },
+      {
+        "name": "defaultPressed",
+        "type": "boolean"
+      },
+      {
+        "name": "onPressedChange",
+        "type": "(pressed: boolean) => void"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      }
+    ],
+    "native": 287
+  },
+  "ToggleGroup": {
+    "props": [
+      {
+        "name": "type",
+        "type": "'multiple' | 'single'"
+      },
+      {
+        "name": "value",
+        "type": "string | string[]"
+      },
+      {
+        "name": "defaultValue",
+        "type": "string | string[]"
+      },
+      {
+        "name": "onValueChange",
+        "type": "(value: string | string[]) => void"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      },
+      {
+        "name": "aria-label",
+        "type": "string",
+        "doc": "What the choices are of: the group's name for a screen reader."
+      },
+      {
+        "name": "aria-labelledby",
+        "type": "string"
+      }
+    ]
+  },
+  "ToggleGroupItem": {
+    "doc": "Extra button props (`title`, `aria-label` for an icon-only choice) pass through.",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      }
+    ],
+    "native": 287
+  },
+  "Tooltip": {
+    "doc": "A short line over what it is about, shown to a pointer and to keyboard focus. The bubble is drawn by CSS from an attribute, which assistive technology does not read reliably, so the words are also given to it: where the target is already named by them (an icon button whose `aria-label` is the tooltip) nothing more is needed; otherwise they describe the target, from an element only a screen reader meets.",
+    "props": [
+      {
+        "name": "content",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "side",
+        "type": "'bottom' | 'left' | 'right' | 'top'"
+      },
+      {
+        "name": "align",
+        "type": "'center' | 'end'",
+        "doc": "Where the bubble lines up with its target: centred, or flush with its end, for a target at the right edge of what clips it."
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  },
+  "Typography": {
+    "props": [
+      {
+        "name": "variant",
+        "type": "'body' | 'caption' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'muted' | 'overline' | 'secondary' | 'small' | 'subtitle'"
+      },
+      {
+        "name": "as",
+        "type": "ElementType<any, keyof IntrinsicElements>"
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "className",
+        "type": "string"
+      }
+    ]
+  }
+}

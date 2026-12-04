@@ -66,6 +66,11 @@ export function Slider({
   // Set by the first change, so the readout draws still until the reader
   // moves it (see PopDigits).
   const [touched, setTouched] = React.useState(false)
+  // A drag is a press and then a second change. The press itself may jump the
+  // mark to the pointer, and that jump eases; from the next change on the
+  // mark follows the pointer with no ease (see the CSS).
+  const [dragging, setDragging] = React.useState(false)
+  const press = React.useRef<'up' | 'down' | 'moved'>('up')
 
   const t =
     max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0
@@ -81,13 +86,29 @@ export function Slider({
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const next = event.target.valueAsNumber
     setTouched(true)
+    if (press.current === 'moved') setDragging(true)
+    else if (press.current === 'down') press.current = 'moved'
     if (!isControlled) setInternalValue(next)
     onChange?.(next)
+  }
+
+  const handlePointerDown = () => {
+    press.current = 'down'
+    // On the window: the pointer may be let go anywhere.
+    const release = () => {
+      press.current = 'up'
+      setDragging(false)
+      window.removeEventListener('pointerup', release)
+      window.removeEventListener('pointercancel', release)
+    }
+    window.addEventListener('pointerup', release)
+    window.addEventListener('pointercancel', release)
   }
 
   const bar = (
     <div
       className="td-slider-bar"
+      data-dragging={dragging ? '' : undefined}
       // The CSS places the fill, the thumb and each tick from these.
       style={{ '--td-slider-at': t } as React.CSSProperties}
     >
@@ -109,12 +130,10 @@ export function Slider({
       <span className="td-slider-readout">
         <PopDigits value={shown} animate={touched} />
       </span>
-      <div
-        aria-hidden
-        className="td-slider-thumb"
-        data-icon={icon ? '' : undefined}
-      >
-        {icon}
+      <div aria-hidden className="td-slider-rail">
+        <div className="td-slider-thumb" data-icon={icon ? '' : undefined}>
+          {icon}
+        </div>
       </div>
       <input
         id={id}
@@ -127,6 +146,7 @@ export function Slider({
         disabled={disabled}
         aria-valuetext={shown}
         onChange={handleChange}
+        onPointerDown={handlePointerDown}
       />
     </div>
   )

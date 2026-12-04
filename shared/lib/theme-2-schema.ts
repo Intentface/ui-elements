@@ -101,6 +101,7 @@ const ShapeSchema = z.object({
   cornerRadius: z.number(),
   shadowLevel: z.enum(ShadowLevel),
   depth: z.number().min(0).max(1).optional(),
+  motion: z.number().min(0).max(2).optional(),
   guidance: z.string().optional(),
   rules: z.array(RuleSchema).optional(),
 })

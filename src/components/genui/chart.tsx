@@ -104,6 +104,24 @@ export const DRAW = {
   animationEasing: 'ease-out',
 } as const
 
+/** How a series draws while its data is changing under the reader's hand. */
+const FOLLOW = { isAnimationActive: false } as const
+
+/**
+ * How a chart draws `data`: eased in, unless it changed again before the last
+ * draw could finish (a slider being dragged, a key held down). Then each
+ * change would restart the ease from where the marks were, so the chart
+ * trails the hand and never arrives; drawn at once, it follows it.
+ */
+function useDraw(data: unknown) {
+  const [seen, setSeen] = React.useState({ data, at: Number.NEGATIVE_INFINITY, live: false })
+  if (seen.data !== data) {
+    const now = performance.now()
+    setSeen({ data, at: now, live: now - seen.at < DRAW.animationDuration })
+  }
+  return seen.live ? FOLLOW : DRAW
+}
+
 // The legend sits above the plot, at its right: it is read before the marks
 // it explains. It names series in ink, in the order the view lists them
 // (recharts sorts them by name and tints each label with its series colour by
@@ -509,6 +527,7 @@ export function GenUiChart({
   tight,
 }: GenUiChartProps) {
   const series = Array.isArray(y) ? y : [y]
+  const draw = useDraw(data)
   // Shares of each bar: only a stack has a whole to be a share of.
   const shares = Boolean(stacked && normalize)
   // A dumbbell is one mark over exactly two columns; the catalog refuses any
@@ -578,7 +597,7 @@ export function GenUiChart({
         dot={markedDot(i)}
         activeDot={activeDot(i)}
         type="monotone"
-        {...DRAW}
+        {...draw}
       />
     )
   // Gradient ids are document-wide; two charts on a page must not share one.
@@ -618,7 +637,7 @@ export function GenUiChart({
               stroke="none"
               startAngle={90}
               endAngle={-270}
-              {...DRAW}
+              {...draw}
             >
               {data.map((row, i) => (
                 <Cell
@@ -711,7 +730,7 @@ export function GenUiChart({
                 }
                 activeDot={activeDot(i)}
                 type="monotone"
-                {...DRAW}
+                {...draw}
               />,
               // What has not happened yet has no wash under it.
               ahead(key, i, 0),
@@ -738,7 +757,7 @@ export function GenUiChart({
                 dot={markedDot(i)}
                 activeDot={activeDot(i)}
                 type="monotone"
-                {...DRAW}
+                {...draw}
                 stackId={stacked ? 'stack' : undefined}
               />,
               // A thinner wash under the forecast: it is there, and less sure.
@@ -824,7 +843,7 @@ export function GenUiChart({
                 fill={END_COLORS[1]}
                 maxBarSize={28}
                 shape={dumbbell(Boolean(horizontal))}
-                {...DRAW}
+                {...draw}
               >
                 {/* A cell on every row, each prop set even where it is
                     nothing: the chart library copies a row's own columns into
@@ -865,7 +884,7 @@ export function GenUiChart({
                             ),
                       )
                 }
-                {...DRAW}
+                {...draw}
                 stackId={stacked ? 'stack' : undefined}
               >
                 {/* A cell on every bar, each style set even where it is
@@ -996,6 +1015,7 @@ export function GenUiScatter({
   groupBy,
 }: GenUiScatterProps) {
   const groups = scatterGroups(data, { x, y, groupBy })
+  const draw = useDraw(data)
   const keys = [...new Set([x, y, ...(sizeBy ? [sizeBy] : [])])]
   return (
     <div
@@ -1052,7 +1072,7 @@ export function GenUiScatter({
                 fill={color(i)}
                 // See-through, so points that overlap show as a darker patch.
                 fillOpacity={0.72}
-                {...DRAW}
+                {...draw}
               />
             ))}
           </ScatterChart>

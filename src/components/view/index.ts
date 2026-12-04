@@ -25,6 +25,7 @@ export { Skeleton } from './skeleton'
 export { Spinner } from './spinner'
 export { Empty } from './empty'
 export { Kbd } from './kbd'
+export { Count, countText } from './count'
 
 // Table (also keeps DataTable for backward compat)
 export {

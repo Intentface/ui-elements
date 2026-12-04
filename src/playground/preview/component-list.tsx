@@ -1,5 +1,9 @@
 import * as React from 'react'
-import { ArrowClockwise, BracketsCurly, Check, Copy } from '@phosphor-icons/react'
+import {
+  BracketsCurly,
+  Check,
+  Copy,
+} from '@phosphor-icons/react'
 import {
   Dialog,
   DialogContent,
@@ -24,14 +28,18 @@ import {
   ExampleGroup,
   GENUI_EXAMPLE_ORDER,
   GENUI_EXAMPLES,
-  type GenUiExample,
 } from '@/components/genui/examples'
 import { GenUiView } from '@/components/genui/genui-view'
-import { APP_SPECIMENS, AppSpecimenGroup } from '@/components/app/specimens'
+import { Ghost } from '@/components/genui/ghost-bars'
+import { arrive } from '@/components/genui/arrive'
+import { type GenUiExample } from '@/components/genui/examples'
+import { APP_SPECIMENS, AppSpecimenGroup, type SpecimenPart } from '@/components/app/specimens'
+import { COMPONENT_PROPS, type ComponentName } from '@/components/component-props'
 import { ViewComponentStyles } from '@/components/genui/view-component-styles'
 import { useCopy } from '@/hooks/use-copy'
 import { Button } from '../ui/controls'
-import { LazyMount, type PreviewMode, Surfaces } from './surface'
+import { jumpTo, LazyMount, type PreviewMode, ScrollRootContext, Surfaces } from './surface'
+import { Replay, ReplayButtons, Replayed, TileAction, useReplay } from './app-replay'
 import { useStreamedSpec } from './use-stream'
 
 const NO_DATA = {}
@@ -76,7 +84,9 @@ const isComposed = (s: { name: string; group: string }) =>
 
 const ENTRIES: Record<ComponentScope, Entry[]> = {
   genui: [
-    ...GENUI_EXAMPLE_ORDER.map((name) => ({
+    // A Tab is a page of a Tabs, carrying its label: it is shown, and its
+    // props told, in the Tabs tile, not as a second tile of the same tabs.
+    ...GENUI_EXAMPLE_ORDER.filter((name) => name !== 'Tab').map((name) => ({
       name,
       group: GENUI_EXAMPLES[name].group,
       specimen: false,
@@ -103,9 +113,20 @@ const GROUPS: string[] = [
 ]
 export const CATALOG_COUNT = GENUI_EXAMPLE_ORDER.length
 
-/* ── Replay: draw an example as it arrives, not only as it stands ── */
+/* ── Replay: the three ways a component comes in ────────────────────────
+   Being written (a model streams its JSON: it is drawn part drawn and fills
+   in), waiting for its data (it stands, its bound props as skeletons, until
+   the data lands and arrives), and its content arriving (numbers count up,
+   text comes in). Each tile replays any of them. */
 
-const REPLAY_WAIT_MS = 900
+/**
+ * A replay writes at a model's pace (about 100 tokens a second) and takes at
+ * least this long, so each element is seen being written, the smallest
+ * included, before it lands.
+ */
+const REPLAY_PACE = { charsPerSecond: 400, minMs: 1600 }
+/** How long a data replay waits before its data lands. */
+const DATA_WAIT_MS = 1400
 
 /** The example with each bindable prop turned into a binding, and its data. */
 function asBound(example: GenUiExample) {
@@ -127,8 +148,49 @@ function asBound(example: GenUiExample) {
   return { spec: { ...example, elements }, data }
 }
 
-const Replay = { Still: 'still', Waiting: 'waiting', Arriving: 'arriving' } as const
-type Replay = (typeof Replay)[keyof typeof Replay]
+/** Plays content arriving as its element mounts (a stable ref). */
+const arriveOnMount = (element: HTMLElement | null) => {
+  if (element) arrive(element)
+}
+
+/** After a replayed stream, the next composed part starts this long after the last. */
+const PART_STEP_MS = 360
+/** And stands as its skeleton this long before it fills in. */
+const PART_FILL_MS = 520
+const PART_TICK_MS = 40
+
+/**
+ * The widgets composed from a catalog component, coming in after its stream
+ * as if written next: one part at a time, each standing as its skeleton at
+ * once and then filling in. A part not reached yet takes no place, so the
+ * column grows at its foot.
+ */
+function PartsInTurn({ render }: { render: (each: SpecimenPart) => React.ReactNode }) {
+  const [elapsed, setElapsed] = React.useState(0)
+  const parts = React.useRef(0)
+  const end = () => (parts.current - 1) * PART_STEP_MS + PART_FILL_MS
+  React.useEffect(() => {
+    const started = performance.now()
+    const timer = window.setInterval(() => {
+      const now = performance.now() - started
+      setElapsed(now)
+      if (now >= end()) window.clearInterval(timer)
+    }, PART_TICK_MS)
+    return () => window.clearInterval(timer)
+  }, [])
+  parts.current = 0
+  return render((part, i) => {
+    parts.current = Math.max(parts.current, i + 1)
+    const from = i * PART_STEP_MS
+    if (elapsed < from) return null
+    if (elapsed < from + PART_FILL_MS) return <Ghost whole>{part}</Ghost>
+    return (
+      <div ref={arriveOnMount} className="grid min-w-0">
+        {part}
+      </div>
+    )
+  })
+}
 
 const Detail = { Props: 'props', Json: 'json', Markdown: 'markdown' } as const
 type Detail = (typeof Detail)[keyof typeof Detail]
@@ -146,45 +208,57 @@ function CatalogArticle({
 }) {
   const { example } = GENUI_EXAMPLES[type]
   const composed = COMPOSED.get(type)
+  const stream = useStreamedSpec(example, REPLAY_PACE)
   const bound = React.useMemo(() => asBound(example), [example])
   const binds = Object.keys(bound.data).length > 0
-  const [run, setRun] = React.useState(0)
-  const [replay, setReplay] = React.useState<Replay>(Replay.Still)
-  const stream = useStreamedSpec(example)
+  const [replay, setReplay] = React.useState<{ kind: Replay; run: number }>({
+    kind: Replay.Still,
+    run: 0,
+  })
+  const [loaded, setLoaded] = React.useState(true)
   const timer = React.useRef<number | undefined>(undefined)
   React.useEffect(() => () => window.clearTimeout(timer.current), [])
-
-  const play = () => {
+  const start = (kind: Replay) => {
     window.clearTimeout(timer.current)
-    setRun((n) => n + 1)
-    if (!binds) {
-      setReplay(Replay.Arriving)
-      stream.play()
-      return
+    setReplay((last) => ({ kind, run: last.run + 1 }))
+    setLoaded(kind !== Replay.Data)
+    if (kind === Replay.Written) stream.play()
+    if (kind === Replay.Data) {
+      timer.current = window.setTimeout(() => setLoaded(true), DATA_WAIT_MS)
     }
-    setReplay(Replay.Waiting)
-    timer.current = window.setTimeout(() => setReplay(Replay.Arriving), REPLAY_WAIT_MS)
   }
+  /** Made up throughout while the data it is composed with is not in yet. */
+  const waiting = replay.kind === Replay.Data && !loaded
 
-  const view = () =>
-    replay === Replay.Still ? (
-      <GenUiView spec={example} data={NO_DATA} inheritTheme />
-    ) : binds ? (
-      <GenUiView
-        key={run}
-        spec={bound.spec}
-        data={replay === Replay.Waiting ? undefined : bound.data}
-        inheritTheme
-      />
-    ) : (
-      <GenUiView
-        key={stream.key}
-        spec={stream.spec}
-        data={NO_DATA}
-        streaming={stream.streaming || undefined}
-        inheritTheme
-      />
-    )
+  const view = () => {
+    switch (replay.kind) {
+      case Replay.Written:
+        return (
+          <GenUiView
+            key={stream.key}
+            spec={stream.spec}
+            data={NO_DATA}
+            streaming={stream.streaming || undefined}
+            inheritTheme
+          />
+        )
+      case Replay.Data:
+        return (
+          <GenUiView
+            key={`data-${replay.run}`}
+            spec={bound.spec}
+            data={loaded ? bound.data : undefined}
+            inheritTheme
+          />
+        )
+      case Replay.Enter:
+        return (
+          <GenUiView key={`enter-${replay.run}`} spec={example} data={NO_DATA} enter inheritTheme />
+        )
+      default:
+        return <GenUiView spec={example} data={NO_DATA} inheritTheme />
+    }
+  }
 
   return (
     <Tile
@@ -193,24 +267,10 @@ function CatalogArticle({
       stage={stream.stage}
       actions={
         <>
-          <Button
-            size="icon"
-            className={TILE_ACTION}
-            onClick={play}
-            title="Replay loading in"
-            aria-label={`Replay ${type} loading in`}
-          >
-            <ArrowClockwise size={13} />
-          </Button>
-          <Button
-            size="icon"
-            className={TILE_ACTION}
-            onClick={() => onDetail(type)}
-            title="Props, JSON and Markdown"
-            aria-label={`Props, JSON and Markdown of ${type}`}
-          >
+          <ReplayButtons onReplay={start} waits={binds} className={TILE_ACTION} />
+          <TileAction label="Props, JSON and Markdown" className={TILE_ACTION} onClick={() => onDetail(type)}>
             <BracketsCurly size={13} />
-          </Button>
+          </TileAction>
         </>
       }
     >
@@ -218,7 +278,23 @@ function CatalogArticle({
         ? () => (
             <div className="flex flex-col gap-6">
               {view()}
-              {composed()}
+              {/* The widgets composed from it come in with it. Being written,
+                  they come after the stream, one part at a time (the stage
+                  holds their room meanwhile); waiting for data, they stand as
+                  their skeleton; then their content arrives. */}
+              {replay.kind === Replay.Written ? (
+                stream.streaming ? null : (
+                  <PartsInTurn key={`parts-${replay.run}`} render={composed} />
+                )
+              ) : waiting ? (
+                <Ghost whole>{composed()}</Ghost>
+              ) : replay.kind === Replay.Still ? (
+                composed()
+              ) : (
+                <div key={`composed-${replay.kind}-${replay.run}`} ref={arriveOnMount} className="grid min-w-0">
+                  {composed()}
+                </div>
+              )}
             </div>
           )
         : view}
@@ -226,13 +302,172 @@ function CatalogArticle({
   )
 }
 
+/**
+ * A widget outside the catalog. What comes in is its data, not a view a
+ * model wrote, so its replays stand it as its skeleton and resolve it
+ * (preview/app-replay.tsx); where it is drawn from data, the data shows.
+ */
 function SpecimenArticle({ name, mode }: { name: string; mode: PreviewMode }) {
   const specimen = SPECIMENS.find((s) => s.name === name)
+  const data = specimen && 'data' in specimen ? specimen.data : undefined
+  const components = specimen?.components ?? NO_COMPONENTS
+  const replay = useReplay(data)
+  const [showDetail, setShowDetail] = React.useState(false)
   if (!specimen) return null
+  const detail =
+    components.length > 0
+      ? data === undefined
+        ? 'Props'
+        : 'Props and data'
+      : data === undefined
+        ? null
+        : 'The data it is drawn from'
   return (
-    <Tile name={name} mode={mode}>
-      {() => specimen.render()}
-    </Tile>
+    <>
+      <Tile
+        name={name}
+        mode={mode}
+        actions={
+          <>
+            <ReplayButtons onReplay={replay.start} className={TILE_ACTION} />
+            {detail && (
+              <TileAction label={detail} className={TILE_ACTION} onClick={() => setShowDetail(true)}>
+                <BracketsCurly size={13} />
+              </TileAction>
+            )}
+          </>
+        }
+      >
+        {() => <Replayed state={replay.state}>{specimen.render}</Replayed>}
+      </Tile>
+      {detail && (
+        <SpecimenDialog
+          title={name}
+          components={components}
+          data={data}
+          open={showDetail}
+          onClose={() => setShowDetail(false)}
+        />
+      )}
+    </>
+  )
+}
+
+const NO_COMPONENTS: readonly ComponentName[] = []
+
+/**
+ * What a widget takes and what it is drawn from, over the page: the props of
+ * each widget the specimen draws, read from their types, and its data.
+ */
+function SpecimenDialog({
+  title,
+  components,
+  data,
+  open,
+  onClose,
+}: {
+  title: string
+  components: readonly ComponentName[]
+  data: unknown
+  open: boolean
+  onClose: () => void
+}) {
+  const [detail, setDetail] = React.useState<Detail>(Detail.Props)
+  const both = components.length > 0 && data !== undefined
+  const shown = components.length === 0 ? Detail.Json : both ? detail : Detail.Props
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      {open && (
+        <DialogContent className="max-w-3xl!">
+          <DialogHeader>
+            <DialogTitle className="font-pg-mono!">{title}</DialogTitle>
+            <DialogDescription className="max-w-prose">
+              {components.length === 1
+                ? (COMPONENT_PROPS[components[0]].doc ?? 'What it takes.')
+                : components.length > 1
+                  ? 'The widgets it is made of, and what each takes.'
+                  : 'The data it is drawn from, as an app would hand it over.'}
+            </DialogDescription>
+          </DialogHeader>
+          {both && (
+            <Tabs value={detail} onValueChange={(next) => setDetail(next as Detail)}>
+              <TabsList>
+                <TabsTrigger value={Detail.Props}>Props</TabsTrigger>
+                <TabsTrigger value={Detail.Json}>Data</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          )}
+          {shown === Detail.Props ? (
+            <div className="pg-scroll flex max-h-[60svh] flex-col gap-6 overflow-y-auto">
+              {components.map((component) => (
+                <WidgetProps key={component} name={component} titled={components.length > 1} />
+              ))}
+            </div>
+          ) : (
+            <JsonDetail value={data} />
+          )}
+        </DialogContent>
+      )}
+    </Dialog>
+  )
+}
+
+/** One widget's props, as its types have them. */
+function WidgetProps({ name, titled }: { name: ComponentName; titled: boolean }) {
+  const { doc, props, native } = COMPONENT_PROPS[name]
+  return (
+    <section className="text-xs">
+      {titled && (
+        <>
+          <h4 className="font-pg-mono font-medium text-pg-ink">{name}</h4>
+          {doc && <p className="mt-1 mb-2 max-w-prose text-pg-ink-3">{doc}</p>}
+        </>
+      )}
+      {props.length > 0 && (
+        <PropsTable
+          rows={props.map((prop) => ({
+            name: prop.name,
+            type: prop.type,
+            note: prop.required ? 'required' : undefined,
+            doc: prop.doc,
+          }))}
+        />
+      )}
+      {native ? (
+        <p className="border-t border-pg-line py-1.5 text-2xs text-pg-ink-3">
+          {props.length > 0 ? 'And the attributes of its element.' : 'It takes the attributes of its element.'}
+        </p>
+      ) : props.length === 0 ? (
+        <p className="text-pg-ink-3">It takes no props.</p>
+      ) : null}
+    </section>
+  )
+}
+
+/** The data a widget or a screen is drawn from, over the page. */
+export function DataDialog({
+  title,
+  data,
+  open,
+  onClose,
+}: {
+  title: string
+  data: unknown
+  open: boolean
+  onClose: () => void
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      {open && (
+        <DialogContent className="max-w-3xl!">
+          <DialogHeader>
+            <DialogTitle className="font-pg-mono!">{title}</DialogTitle>
+            <DialogDescription>The data it is drawn from, as an app would hand it over.</DialogDescription>
+          </DialogHeader>
+          <JsonDetail value={data} />
+        </DialogContent>
+      )}
+    </Dialog>
   )
 }
 
@@ -256,9 +491,20 @@ function Tile({
   children: (mode: 'light' | 'dark') => React.ReactNode
 }) {
   return (
-    <article ref={stage} className="pg-tile group/tile relative grid grid-cols-[minmax(0,1fr)]">
+    <article className="pg-tile group/tile relative grid grid-cols-[minmax(0,1fr)]">
       <Surfaces mode={mode} surfaceClassName="flex min-h-36 flex-col justify-center px-10 py-8">
-        {children}
+        {(surface) =>
+          stage ? (
+            // The replay holds this box at the height it had, and what it
+            // draws starts at its top: the tile stays centred on the same
+            // box, so a view growing in it moves nothing else.
+            <div ref={stage} className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start">
+              {children(surface)}
+            </div>
+          ) : (
+            children(surface)
+          )
+        }
       </Surfaces>
       <div className="pointer-events-none absolute inset-x-2 top-2 flex items-center justify-between gap-2 opacity-0 transition-opacity duration-150 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 [@media(hover:none)]:opacity-100">
         <h3 className="truncate rounded-full bg-pg-panel px-2 py-0.5 font-pg-mono text-2xs font-medium text-pg-ink-2">
@@ -318,31 +564,57 @@ function PropsDetail({ type }: { type: CatalogType }) {
   const props = Object.entries(schema.properties ?? {})
   return (
     <div className="text-xs">
+      {type === 'Tabs' && (
+        <p className="mb-2 text-pg-ink-3">
+          Its children are each a <code className="font-pg-mono">Tab</code>, one per page: a Tab
+          takes <code className="font-pg-mono">label</code>, the text of its button, and holds the
+          page as its own children.
+        </p>
+      )}
       {props.length === 0 ? (
         <p className="text-pg-ink-3">It takes no props.</p>
       ) : (
-        <table className="w-full border-collapse text-left">
-          <tbody>
-            {props.map(([name, prop]) => (
-              <tr key={name} className="border-t border-pg-line align-top">
-                <td className="w-36 py-1.5 pr-4 font-pg-mono text-pg-ink">{name}</td>
-                <td className="py-1.5 pr-4 font-pg-mono text-2xs break-words text-pg-ink-2">
-                  {typeText(prop)}
-                </td>
-                <td className="w-32 py-1.5 text-2xs text-pg-ink-3">
-                  {[
-                    schema.required?.includes(name) ? 'required' : null,
-                    definition.bind?.includes(name) ? 'takes $data' : null,
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <PropsTable
+          rows={props.map(([name, prop]) => ({
+            name,
+            type: typeText(prop),
+            note: [
+              schema.required?.includes(name) ? 'required' : null,
+              definition.bind?.includes(name) ? 'takes $data' : null,
+            ]
+              .filter(Boolean)
+              .join(', '),
+          }))}
+        />
       )}
     </div>
+  )
+}
+
+interface PropRow {
+  name: string
+  type: string
+  note?: string
+  /** What the prop is for, where its type says. */
+  doc?: string
+}
+
+function PropsTable({ rows }: { rows: PropRow[] }) {
+  return (
+    <table className="w-full table-fixed border-collapse text-left text-xs">
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.name} className="border-t border-pg-line align-top">
+            <td className="w-36 py-1.5 pr-4 font-pg-mono break-words text-pg-ink">{row.name}</td>
+            <td className="py-1.5 pr-4 font-pg-mono text-2xs break-words text-pg-ink-2">
+              {row.type}
+              {row.doc && <p className="mt-1 font-pg text-pg-ink-3">{row.doc}</p>}
+            </td>
+            <td className="w-32 py-1.5 text-2xs text-pg-ink-3">{row.note}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
@@ -421,6 +693,7 @@ const WIDE: ReadonlySet<string> = new Set([
   'TabPeek',
   'FilterBar',
   'DataGrid',
+  'Kanban',
 ])
 
 const COLUMN_MIN = 340
@@ -494,12 +767,7 @@ function Masonry<T>({
         )
       }),
   )
-  React.useEffect(() => {
-    return () => {
-      tiles.disconnect()
-      saveHeights()
-    }
-  }, [tiles])
+  React.useEffect(() => () => tiles.disconnect(), [tiles])
   const watch = React.useCallback(
     (el: HTMLDivElement | null) => {
       if (!el) return
@@ -539,6 +807,25 @@ function Masonry<T>({
   )
 }
 
+/**
+ * A tile across the gallery's width, its height remembered as the columns'
+ * are, so on a later visit it waits at the room it will take.
+ */
+function WideTile({ id, children }: { id: string; children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => {
+      if (!el.querySelector('article')) return
+      remembered.set(id, Math.round(entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height))
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [id])
+  return <div ref={ref}>{children}</div>
+}
+
 export function ComponentList({
   mode,
   width,
@@ -553,14 +840,16 @@ export function ComponentList({
 }) {
   const [query, setQuery] = React.useState('')
   const [detail, setDetail] = React.useState<CatalogType | null>(null)
+  const scrollRoot = React.useContext(ScrollRootContext)
+  // Every tile's height, columns and wide, kept for the next visit.
+  React.useEffect(() => saveHeights, [])
   const needle = query.trim().toLowerCase()
   const entries = ENTRIES[scope]
   const groups = GROUPS.filter((group) => entries.some((e) => e.group === group))
   const shown = needle ? entries.filter((e) => e.name.toLowerCase().includes(needle)) : entries
   const narrow = shown.filter((e) => !WIDE.has(e.name))
   const wide = shown.filter((e) => WIDE.has(e.name))
-  // Side by side, a tile holds two surfaces, so it takes twice the room.
-  const columnMin = mode === 'split' ? COLUMN_MIN * 2 : COLUMN_MIN
+  const columnMin = COLUMN_MIN
 
   const tile = (entry: Entry, room?: number) => (
     <LazyMount id={entryId(entry)} minHeight={room}>
@@ -608,7 +897,9 @@ export function ComponentList({
                           href={`#${entryId(entry)}`}
                           onClick={(e) => {
                             e.preventDefault()
-                            document.getElementById(entryId(entry))?.scrollIntoView({ block: 'start' })
+                            const target = document.getElementById(entryId(entry))
+                            const root = scrollRoot?.current
+                            if (target && root) jumpTo(target, root)
                           }}
                           className="block truncate rounded px-1.5 py-0.5 text-xs text-pg-ink-2 hover:bg-pg-hover hover:text-pg-ink"
                         >
@@ -637,7 +928,9 @@ export function ComponentList({
           </Masonry>
         )}
         {wide.map((entry) => (
-          <React.Fragment key={entryId(entry)}>{tile(entry)}</React.Fragment>
+          <WideTile key={entryId(entry)} id={entryId(entry)}>
+            {tile(entry, remembered.get(entryId(entry)))}
+          </WideTile>
         ))}
       </div>
       <DetailDialog type={detail} onClose={() => setDetail(null)} />

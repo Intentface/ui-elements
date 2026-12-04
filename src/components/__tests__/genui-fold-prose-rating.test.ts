@@ -185,6 +185,14 @@ describe('Rating', () => {
     )
   })
 
+  it('draws another mark than a star, and refuses one outside the set', async () => {
+    await render(one('Rating', { value: 3, shape: 'heart' }))
+    expect(container.querySelectorAll('.td-rating-star')).toHaveLength(5)
+    expect(
+      genUiCatalog.components.Rating.props.safeParse({ value: 3, shape: 'thumb' }).success,
+    ).toBe(false)
+  })
+
   it('is a radio group of whole stars as an input', async () => {
     const picked: number[] = []
     await act(async () => {

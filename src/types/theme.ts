@@ -142,6 +142,12 @@ export interface ThemeShape {
    * draw. Left out, a theme is flat, as every theme was before this existed.
    */
   depth?: number
+  /**
+   * 0 (still) to 2 (lively), 1 when left out: how much content moves as it
+   * arrives. One number sets every appear token: how long, how far it
+   * rises, how much it blurs, how far apart its pieces start.
+   */
+  motion?: number
   // ── Theme 2.0 (additive) ──
   guidance?: string
   rules?: Rule[]

@@ -46,6 +46,13 @@ or its density's when `space` is not set),
 
 **Depth**: `--td-depth`, 0 (flat) to 1 (fully lit).
 
+**Motion** (how content arrives, derived from the theme's one Motion knob,
+`shape.motion`, 0 to 2, default 1): `--td-appear-duration` (160 + 240·m ms),
+`--td-appear-distance` (how far a piece rises, 8·m px), `--td-appear-blur`
+(2·m px), `--td-appear-stagger` (the delay between pieces, 40ms at most) and
+`--td-appear-count` (how long a number counts up). At 0 the theme is still:
+content only fades in. The defaults follow transitions.dev's.
+
 A control's radius, the radius of something inside it and the focus ring are
 not tokens: they are expressions over these, written once at the top of
 `getViewComponentCSS()`.

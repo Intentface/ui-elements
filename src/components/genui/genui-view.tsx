@@ -7,9 +7,10 @@ import {
 } from '@intentface/ui/generative'
 import { type GenUiCatalog, genUiCatalog } from '@shared/lib/genui/catalog'
 import { cn } from '@/lib/utils'
+import { arrive } from './arrive'
 import { RENDERERS, type RendererProps } from './components'
 import { ghostProps, rememberedCount, rememberShape } from './ghost'
-import { Ghost } from './ghost-bars'
+import { breatheTogether, Ghost } from './ghost-bars'
 import { ViewComponentStyles } from './view-component-styles'
 
 type Node = TreeNode<GenUiCatalog>
@@ -96,7 +97,18 @@ interface GenUiViewProps {
    * it to its error tracker. Defaults to `console.error`.
    */
   onNodeError?: (error: unknown, info: React.ErrorInfo) => void
+  /**
+   * The view comes in as it mounts: its numbers count up and its text arrives
+   * piece by piece. For a view opened in answer to something the reader did;
+   * a view that merely opens (a page load, a reopened chat) draws still.
+   */
+  enter?: boolean
   className?: string
+}
+
+/** Plays content arriving once, as its element mounts (a stable ref). */
+const arriveOnMount = (element: HTMLElement | null) => {
+  if (element) arrive(element)
 }
 
 /**
@@ -114,6 +126,7 @@ export function GenUiView({
   inheritTheme,
   memoryKey,
   onNodeError = defaultNodeError,
+  enter = false,
   className,
 }: GenUiViewProps) {
   const resolve = React.useCallback(
@@ -148,11 +161,13 @@ export function GenUiView({
     () => (root && live ? signaturesOf(root, declared, writing) : new Map<string, string>()),
     [root, live, declared, writing],
   )
+  const [kindHeights] = React.useState(() => new Map<string, number>())
   const state = React.useRef<TreeState>({ declared, writing, signatures })
   state.current = { declared, writing, signatures }
 
   return (
     <div
+      ref={enter ? arriveOnMount : undefined}
       className={cn('genui-root', !inheritTheme && 'genui-scope', className)}
       data-live={live ? '' : undefined}
       aria-busy={pending === Pending.Skeleton || undefined}
@@ -160,6 +175,7 @@ export function GenUiView({
       <ViewComponentStyles />
       <ErrorContext.Provider value={onNodeError}>
       <MemoryContext.Provider value={memoryKey}>
+      <KindHeightsContext.Provider value={kindHeights}>
       <TreeStateContext.Provider value={state}>
       <LiveContext.Provider value={live}>
         <PendingContext.Provider value={pending}>
@@ -184,6 +200,7 @@ export function GenUiView({
         </PendingContext.Provider>
       </LiveContext.Provider>
       </TreeStateContext.Provider>
+      </KindHeightsContext.Provider>
       </MemoryContext.Provider>
       </ErrorContext.Provider>
     </div>
@@ -226,29 +243,30 @@ function GenUiNodeDrawn({ node }: { node: Node; signature: string | undefined })
         <GenUiNode key={child.id} node={child} signature={tree.signatures.get(child.id)} />
       ))
 
-  if (pending === Pending.Stream && !landed(node, tree.writing)) {
+  /**
+   * The component itself, drawn with what it has so far and stand-ins for the
+   * rest, and masked: a skeleton exactly the size of what is coming. Where no
+   * stand-ins can be found, or it cannot draw with them, `fallback`.
+   */
+  const ghost = (fallback: React.ReactNode) => {
+    // A container whose children are not named yet still has a body: lines
+    // where its content will be, so a card is a card from its first frame.
+    // (Not a Tabs: its children are its tabs, and a strip of none is nothing.)
+    const bodiless =
+      isContainer(node.type) &&
+      node.type !== 'Tabs' &&
+      (tree.declared.get(node.id)?.length ?? 0) === 0
+    const body = bodiless ? <NodeSkeleton type="List" /> : children
+    const drawn =
+      ghostProps(
+        node.type,
+        node.props,
+        (prop, count) => rememberedCount(memory, node.id, prop, count),
+        { writing: pending === Pending.Stream },
+      ) ?? (node.status === 'ready' ? (node.props as Record<string, unknown>) : null)
+    if (!drawn) return fallback
     return (
-      <Placeholder
-        id={node.id}
-        type={node.type}
-        props={node.props as Record<string, unknown>}
-      />
-    )
-  }
-  if (node.status === 'pending') {
-    if (pending === Pending.Nothing) return null
-    if (pending === Pending.Notice) {
-      return <NodeNotice text={`${node.type} can't be shown.`} />
-    }
-    // The component itself, drawn with stand-in data and masked, so the
-    // placeholder is exactly the size of what is coming. Where nothing can
-    // stand in for a binding, a drawn placeholder in its rough shape.
-    const drawn = ghostProps(node.type, node.props, (prop, fallback) =>
-      rememberedCount(memory, node.id, prop, fallback),
-    )
-    const placeholder = <NodeSkeleton type={node.type} />
-    return drawn ? (
-      <GhostBoundary fallback={placeholder}>
+      <GhostBoundary fallback={fallback}>
         <Ghost>
           <Renderer
             node={
@@ -256,16 +274,36 @@ function GenUiNodeDrawn({ node }: { node: Node; signature: string | undefined })
                 ...node,
                 status: 'ready',
                 props: drawn,
+                // A container draws its body only around children it has.
+                children: bodiless ? [{ ...node, id: `${node.id}:body`, children: [] }] : node.children,
               } as unknown as RendererProps['node']
             }
           >
-            {children}
+            {body}
           </Renderer>
         </Ghost>
       </GhostBoundary>
-    ) : (
-      placeholder
     )
+  }
+
+  if (pending === Pending.Stream && !landed(node, tree.writing)) {
+    // A layout being written has nothing of its own to show, and what it
+    // holds is not known until its children are all named: it waits as the
+    // plain block that stood here before its kind was known, so the block
+    // does not turn to lines and back, nor a grid gain its columns one by one.
+    if (PLAIN_LAYOUTS.has(node.type)) return <Placeholder id={node.id} />
+    // Being written: it waits as itself, at the size it has reached.
+    return ghost(
+      <Placeholder id={node.id} type={node.type} props={node.props as Record<string, unknown>} />,
+    )
+  }
+  if (node.status === 'pending') {
+    if (pending === Pending.Nothing) return null
+    if (pending === Pending.Notice) {
+      return <NodeNotice text={`${node.type} can't be shown.`} />
+    }
+    // Its data is loading: it waits as itself, drawn with stand-in data.
+    return ghost(<NodeSkeleton type={node.type} />)
   }
 
   rememberShape(memory, node.id, node.props)
@@ -276,7 +314,13 @@ function GenUiNodeDrawn({ node }: { node: Node; signature: string | undefined })
   )
   // A grid, so the component fills the cell its skeleton held (a card in a
   // row of cards keeps the row's height).
-  return waited ? <div className="genui-arrive">{drawn}</div> : drawn
+  return waited ? (
+    <div ref={arriveOnMount} className="genui-arrive">
+      {drawn}
+    </div>
+  ) : (
+    drawn
+  )
 }
 
 /* ── Streaming ─────────────────────────────────────────────────────────────
@@ -310,13 +354,22 @@ const ROOT = ''
 
 /** Each slot's last height, by view and element, for the next time it waits. */
 const heights = new Map<string, number>()
-const heightKey = (memory: string | undefined, id: string) => `${memory ?? ''}\u0000${id}`
+const heightKey = (memory: string, id: string) => `${memory}\u0000${id}`
 /**
- * The height the last component of each kind landed at. A view's metrics,
- * charts and sparks are all one size, so after the first, the rest wait at
- * exactly the size they will be.
+ * The height the last component of each kind landed at, in this view. A
+ * view's metrics, charts and sparks are all one size, so after the first,
+ * the rest wait at exactly the size they will be.
  */
-const kindHeights = new Map<string, number>()
+const KindHeightsContext = React.createContext<Map<string, number>>(new Map())
+/** What each slot held last time, by view and element: its kind. */
+const kinds = new Map<string, Node['type']>()
+
+
+/**
+ * The containers that draw nothing themselves: only where their children go.
+ * (A Tabs draws its strip, a Card its frame: those wait as themselves.)
+ */
+const PLAIN_LAYOUTS: ReadonlySet<Node['type']> = new Set(['Stack', 'Grid', 'Split'])
 
 const isContainer = (type: Node['type']) =>
   (genUiCatalog.components[type] as { container?: boolean }).container === true
@@ -329,16 +382,6 @@ const isContainer = (type: Node['type']) =>
  */
 function landed(node: Node, writing: string | undefined) {
   return node.status === 'ready' && node.id !== writing
-}
-
-/**
- * Starts a skeleton's breathing from the document's clock instead of its own
- * mount, so every skeleton on the page breathes together. Out of step, a
- * page of them shimmers.
- */
-function breatheTogether(element: HTMLElement | null) {
-  if (!element || typeof element.getAnimations !== 'function') return
-  for (const animation of element.getAnimations()) animation.startTime = 0
 }
 
 function reducedMotion() {
@@ -413,9 +456,25 @@ function declaredChildren(spec: unknown): ReadonlyMap<string, readonly string[]>
 }
 
 /**
+ * Whether a container sets its children side by side: columns, which stand
+ * from the first frame, so a column written later does not move the others.
+ */
+function sideBySide(node: Node) {
+  if (node.type === 'Grid' || node.type === 'Split') return true
+  return (
+    node.type === 'Stack' &&
+    (node.props as { direction?: unknown } | null)?.direction === 'horizontal'
+  )
+}
+
+/**
  * A node's children, each in its slot: those written, and while streaming a
- * placeholder for each it names that is not written yet. Of the tabs of a
- * Tabs, only the first waits in a placeholder: the rest are out of sight.
+ * placeholder where one not written yet will be. Side by side, every child
+ * named holds its column. One above another, only the first does, and only
+ * until something is written: a placeholder below what is being written
+ * would be pushed down by every line of it, so a column grows at its foot,
+ * the way streamed text does, and nothing already on the page moves. Of the
+ * tabs of a Tabs, only the first waits: the rest are out of sight.
  */
 function slotted(node: Node, tree: TreeState, streaming: boolean) {
   const declared = streaming ? tree.declared.get(node.id) : undefined
@@ -423,15 +482,18 @@ function slotted(node: Node, tree: TreeState, streaming: boolean) {
   const named = declared
     ? [...declared, ...node.children.map((child) => child.id).filter((id) => !declared.includes(id))]
     : node.children.map((child) => child.id)
+  const columns = sideBySide(node)
   const ids =
     node.type === 'Tabs' && streaming
-      ? // Only the first tab shows, so only it holds a place while it waits:
-        // any other would stand as a block under the tabs until it landed.
-        named.filter((id, i) => {
+      ? named.filter((id, i) => {
           const child = written.get(id)
           return i === 0 || (child !== undefined && landed(child, tree.writing))
         })
-      : named.filter((id) => node.type !== 'Tabs' || written.has(id))
+      : node.type === 'Tabs'
+        ? named.filter((id) => written.has(id))
+        : columns || !streaming
+          ? named
+          : named.filter((id, i) => written.has(id) || (i === 0 && written.size === 0))
   return ids.map((id) => {
     const child = written.get(id)
     return (
@@ -466,25 +528,30 @@ function Placeholder({
   props?: Record<string, unknown>
 }) {
   const memory = React.useContext(MemoryContext)
-  const remembered = heights.get(heightKey(memory, id))
+  const kindHeights = React.useContext(KindHeightsContext)
+  const remembered = memory === undefined ? undefined : heights.get(heightKey(memory, id))
+  const kind = memory === undefined ? undefined : kinds.get(heightKey(memory, id))
   const height =
     remembered !== undefined
       ? remembered
       : type && !SIZED_BY_PROPS.has(type)
         ? kindHeights.get(type)
         : undefined
-  if (!type) {
+  // Not written yet, but what stood here last time is known: its kind's
+  // shape (rows for a table, bars for a chart), at the height it had.
+  const shape = type ?? kind
+  if (!shape) {
     return (
       <div
         ref={breatheTogether}
         className="td-wait"
         data-shape="block"
-        style={height === undefined ? undefined : { height }}
+        style={height === undefined ? undefined : { height, minHeight: 0 }}
         aria-hidden="true"
       />
     )
   }
-  return <NodeSkeleton type={type} props={props} height={height} />
+  return <NodeSkeleton type={shape} props={props} height={height} />
 }
 
 /** The slots whose height is remembered, and what each files it under. */
@@ -560,36 +627,49 @@ const moves = (slot: HTMLElement) =>
   slot.getAnimations().filter((animation) => animation.id === RESIZE_ID)
 
 /**
- * Eases a change of a slot's height that has already happened. The slot is
- * its new height at once; its bottom margin starts at the difference and
- * goes to nothing, so what follows it moves smoothly, and while it grows its
- * new extent is uncovered at the same pace. A change that arrives mid-move
- * carries on from where the last one had got to.
+ * Eases a slot that has got shorter. The slot is its new height at once; its
+ * bottom margin starts at the difference and goes to nothing, so what follows
+ * it closes up smoothly. Growing is not eased: what grew shows whole at once.
+ * A change that arrives mid-move carries on from where the last one had got
+ * to.
  */
 function ease(
   slot: HTMLElement,
   change: number,
-  { height, held, rest }: ReturnType<typeof measure>,
+  { held, rest }: ReturnType<typeof measure>,
   running: Animation[],
 ) {
   if (Math.abs(change) < 1) return
   for (const animation of running) animation.cancel()
   const offset = held - rest + change
-  if (Math.abs(offset) < 1 || !flowsOn(slot)) return
-  // Sides and top are left open, so a card's shadow is not cut.
-  const covered = (px: number) => `inset(-100vmax -100vmax ${px}px -100vmax)`
-  const hidden = Math.min(-offset, height)
+  // Growing is at once: what grew is shown whole, never uncovered from the
+  // top, and while a view streams there is seldom anything below it to move.
+  if (offset < 1 || !flowsOn(slot)) return
   const animation = slot.animate(
-    [
-      { marginBottom: `${rest + offset}px`, ...(hidden > 0 && { clipPath: covered(hidden) }) },
-      { marginBottom: `${rest}px`, ...(hidden > 0 && { clipPath: covered(0) }) },
-    ],
+    [{ marginBottom: `${rest + offset}px` }, { marginBottom: `${rest}px` }],
     {
       duration: resizeMs(Math.abs(offset)),
       easing: running.length > 0 ? FOLLOW_EASING : RESIZE_EASING,
     },
   )
   animation.id = RESIZE_ID
+}
+
+/**
+ * Ends what `element` and everything in it would play for having just
+ * mounted (a row fading in, a tab's content settling). A part-drawn node
+ * lands by its skeleton's tree giving way to its own, so all of it mounts
+ * again; the reader has been reading it, and it must not come in twice.
+ * Called before paint, so none of it shows. What runs for ever (a shimmer)
+ * is left running.
+ */
+function settle(element: Element) {
+  if (typeof element.getAnimations !== 'function' || typeof CSSAnimation === 'undefined') return
+  for (const animation of element.getAnimations({ subtree: true })) {
+    if (!(animation instanceof CSSAnimation)) continue
+    if (animation.effect?.getComputedTiming().endTime === Infinity) continue
+    animation.finish()
+  }
 }
 
 /**
@@ -627,19 +707,28 @@ function Slot({
     /** Its bottom margin with no move running. */
     rest: number
     skeleton: HTMLElement | null
+    /** It waited as itself, part drawn: it lands by filling in, not fading. */
+    filled: boolean
   } | null>(null)
+  const sizes = React.useContext(KindHeightsContext)
 
   const attach = React.useCallback(
     (slot: HTMLDivElement | null) => {
       ref.current = slot
       if (!slot || !ready) return undefined
       return remember(slot, (height) => {
+        if (type && !isContainer(type)) sizes.set(type, height)
+        // Kept past this view only for a view that opens again (a file).
+        if (memory === undefined) return
         heights.set(heightKey(memory, id), height)
-        if (root) heights.set(heightKey(memory, ROOT), height)
-        if (type && !isContainer(type)) kindHeights.set(type, height)
+        if (type) kinds.set(heightKey(memory, id), type)
+        if (root) {
+          heights.set(heightKey(memory, ROOT), height)
+          if (type) kinds.set(heightKey(memory, ROOT), type)
+        }
       })
     },
-    [ready, memory, id, root, type],
+    [ready, memory, id, root, type, sizes],
   )
 
   React.useLayoutEffect(() => {
@@ -654,20 +743,35 @@ function Slot({
     const measured = measure(slot, running.length > 0, before?.rest)
     const { height } = measured
     const content = slot.firstElementChild
+    const filled = !ready && content instanceof HTMLElement && content.classList.contains('td-ghost')
     last.current = {
       phase,
       height,
       shown,
       rest: measured.rest,
-      // Kept while waiting, to fade out over what lands here.
+      // Kept while waiting, to fade out over what lands here. A part-drawn
+      // node is already most of what lands: nothing fades over it.
       skeleton:
-        !ready && animated && content instanceof HTMLElement
+        !ready && !filled && animated && content instanceof HTMLElement
           ? (content.cloneNode(true) as HTMLElement)
           : null,
+      filled,
+    }
+    // Set before the first paint, so what lands does not blur in over what
+    // was already being read.
+    if (ready && before?.filled) {
+      slot.setAttribute('data-filled', '')
+      // Its text was read as it was written; its numbers waited, and count.
+      if (content instanceof HTMLElement) {
+        settle(content)
+        arrive(content, { fade: false })
+      }
     }
     if (!before || !animated) return
 
-    if (ready && before.skeleton) {
+    // A placeholder gives way, to the node or to the node part drawn, by
+    // fading out over it as it comes in: the two cross, never snap.
+    if (before.skeleton && before.phase !== phase) {
       const leaving = before.skeleton
       leaving.classList.add('genui-leave')
       leaving.style.height = `${before.shown}px`
@@ -704,6 +808,11 @@ class GhostBoundary extends React.Component<
 
 /** The shape a kind of component waits in, so the page does not jump when it lands. */
 const SKELETON_SHAPE: Partial<Record<Node['type'], string>> = {
+  Stack: 'space',
+  Grid: 'space',
+  Split: 'space',
+  Tabs: 'space',
+  Tab: 'space',
   Metric: 'metric',
   DataTable: 'table',
   Calendar: 'table',
@@ -814,7 +923,7 @@ function NodeSkeleton({
       ref={breatheTogether}
       className="td-wait"
       data-shape={shape}
-      style={height === undefined ? undefined : { height }}
+      style={height === undefined ? undefined : { height, minHeight: 0 }}
       aria-hidden="true"
     >
       {shape === 'metric' && (

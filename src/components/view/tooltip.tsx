@@ -5,6 +5,11 @@ interface TooltipProps {
   content: string
   children: React.ReactNode
   side?: 'top' | 'bottom' | 'left' | 'right'
+  /**
+   * Where the bubble lines up with its target: centred, or flush with its
+   * end, for a target at the right edge of what clips it.
+   */
+  align?: 'center' | 'end'
   className?: string
 }
 
@@ -25,6 +30,7 @@ export function Tooltip({
   content,
   children,
   side = 'top',
+  align = 'center',
   className,
 }: TooltipProps) {
   const id = React.useId()
@@ -35,6 +41,7 @@ export function Tooltip({
       className={cn('td-tooltip-wrapper', className)}
       data-tooltip={content}
       data-tooltip-side={side}
+      data-tooltip-align={align === 'center' ? undefined : align}
     >
       {describes
         ? React.cloneElement(target, {

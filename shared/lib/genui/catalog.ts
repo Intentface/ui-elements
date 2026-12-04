@@ -201,6 +201,13 @@ export const ImageRatioEnum = z.enum(ImageRatio)
 
 /** How many stars a `Rating` has unless it says, and the most it may have. */
 export const RATING_STARS = 5
+/** The mark a rating is drawn in. */
+export const RatingShape = {
+  Star: 'star',
+  Heart: 'heart',
+  Circle: 'circle',
+} as const
+export type RatingShape = (typeof RatingShape)[keyof typeof RatingShape]
 export const RATING_MAX_STARS = 10
 
 export const Size = { Small: 'sm', Medium: 'md', Large: 'lg' } as const
@@ -833,20 +840,15 @@ export const genUiCatalog = defineCatalog({
     },
     PageHeader: {
       description:
-        "The top of a view: what it is about (`title`), one line under it (`subtitle`: a category, an owner) and where it stands (`status`, coloured by `statusTone`). For a person or a company as the subject, use a `Profile`.",
+        "The top of a view: what it is about (`title`) and one line under it (`subtitle`: a category, an owner, a date). Nothing goes beside it: where the view's state is news, say it in the summary under it; where a status truly belongs by the title, put a `Badge` beside the PageHeader in a horizontal `Stack`. For a person or a company as the subject, use a `Profile`.",
       props: z.object({
         title: z.string(),
         subtitle: z.string().optional(),
-        status: z.string().optional(),
-        statusTone: ToneEnum.optional(),
       }),
       markdown: (props) =>
         [
           markdown.heading(2, props.title),
-          [props.subtitle, props.status]
-            .filter((part): part is string => Boolean(part))
-            .map((part) => markdown.text(part))
-            .join(', '),
+          props.subtitle ? markdown.text(props.subtitle) : '',
         ]
           .filter(Boolean)
           .join('\n\n'),
@@ -1325,12 +1327,13 @@ export const genUiCatalog = defineCatalog({
     },
     Rating: {
       description:
-        'A score drawn as stars: `value` out of `max` (default 5, at most 10), filled to the fraction (4.4 fills four stars and most of a fifth), with the number beside them. `label` names what is rated, before the stars; `count` is how many ratings it rests on, after them (128, or "128 reviews"). For a review score, a grade or a level of confidence; a quantity is a `Metric`. Bind `value` to a step holding a number.',
+        'A score drawn as a row of marks: `value` out of `max` (default 5, at most 10), filled to the fraction (4.4 fills four marks and most of a fifth), with the number beside them. `shape` is the mark: `star` (the default), `heart` or `circle`. `label` names what is rated, before the marks; `count` is how many ratings it rests on, after them (128, or "128 reviews"). For a review score, a grade or a level of confidence; a quantity is a `Metric`. Bind `value` to a step holding a number.',
       bind: ['value', 'count'],
       props: z
         .object({
           value: z.number().min(0),
           max: z.number().int().min(1).max(RATING_MAX_STARS).optional(),
+          shape: z.enum(RatingShape).optional(),
           label: z.string().optional(),
           count: Scalar.optional(),
         })

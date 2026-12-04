@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -45,6 +46,7 @@ import {
   TabsList,
   TabsTrigger,
   Typography,
+  Count,
 } from '@/components/view'
 import { Alert, AlertDescription, AlertTitle } from '@/components/view/alert'
 import { GenUiDataTable } from './data-table'
@@ -197,7 +199,9 @@ function Split({ node, children }: Parameters<Renderer<'Split'>>[0]) {
     <div className="@container">
       <div
         className={cn(
-          'grid grid-cols-1 items-start',
+          // The columns stand as tall as each other: a card in the main
+          // column fills down to the foot of the rail beside it.
+          'grid grid-cols-1',
           KIDS,
           PANEL_GAP,
           node.props.side === SplitSide.Start
@@ -351,9 +355,21 @@ function CardFold({
   )
 }
 
+/**
+ * Where a card's tabs go when a Tabs is the first thing in a titled card: on
+ * the title's line, at its end, so the card reads as one panel with views to
+ * switch between, not a panel with a second header inside it.
+ */
+const CardTabsContext = React.createContext<{ tabs: string; slot: HTMLElement | null } | null>(
+  null,
+)
+
 function GenUiCard({ node, children }: Parameters<Renderer<'Card'>>[0]) {
   const { title, description, tone, badge, badgeTone, footer, image, maxHeight } =
     node.props
+  const first = node.children[0]
+  const tabsFirst = Boolean(title) && first?.type === 'Tabs'
+  const [tabSlot, setTabSlot] = React.useState<HTMLElement | null>(null)
   const content = node.children.length > 0 && (
     <CardContent className={cn('flex flex-col', KIDS, PANEL_GAP)}>
       {children}
@@ -389,10 +405,11 @@ function GenUiCard({ node, children }: Parameters<Renderer<'Card'>>[0]) {
       {(title || description || badge) && (
         <CardHeader>
           {/* The status sits on the title's line, as a page header's does. */}
-          {badge ? (
+          {badge || tabsFirst ? (
             <div className="td-panel-head">
               {heading}
-              <ToneBadge tone={badgeTone}>{badge}</ToneBadge>
+              {badge && <ToneBadge tone={badgeTone}>{badge}</ToneBadge>}
+              {tabsFirst && <div ref={setTabSlot} className="td-panel-tabs" />}
             </div>
           ) : (
             heading
@@ -404,11 +421,9 @@ function GenUiCard({ node, children }: Parameters<Renderer<'Card'>>[0]) {
           )}
         </CardHeader>
       )}
-      {content && maxHeight ? (
-        <CardFold size={maxHeight}>{content}</CardFold>
-      ) : (
-        content
-      )}
+      <CardTabsContext.Provider value={tabsFirst ? { tabs: first.id, slot: tabSlot } : null}>
+        {content && maxHeight ? <CardFold size={maxHeight}>{content}</CardFold> : content}
+      </CardTabsContext.Provider>
       {footer && <div className="td-panel-foot">{footer}</div>}
     </Card>
   )
@@ -425,16 +440,23 @@ function GenUiTabs({ node, children }: Parameters<Renderer<'Tabs'>>[0]) {
   // so a view whose tabs arrive one by one opens on the first of them.
   const [picked, setPicked] = React.useState<string>()
   const active = tabs.some((tab) => tab.id === picked) ? picked : tabs[0]?.id
+  const list = (
+    <TabsList>
+      {tabs.map((tab) => (
+        <TabsTrigger key={tab.id} value={tab.id}>
+          {tab.label}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+  )
+  // First in a titled card, its tabs sit on the card's title line.
+  const card = React.useContext(CardTabsContext)
+  const slot = card?.tabs === node.id ? card.slot : null
   return (
     <Tabs value={active ?? ''} onValueChange={setPicked}>
-      <TabsList>
-        {tabs.map((tab) => (
-          <TabsTrigger key={tab.id} value={tab.id}>
-            {tab.label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-      {children}
+      {slot ? createPortal(list, slot) : list}
+      {/* Whatever is inside these tabs is not the card's to place. */}
+      <CardTabsContext.Provider value={null}>{children}</CardTabsContext.Provider>
     </Tabs>
   )
 }
@@ -594,6 +616,7 @@ function DeltaMark({ delta }: { delta: DeltaItem }) {
     <span className="td-delta">
       <span
         className="td-delta-amount"
+        data-count
         data-direction={change.direction}
         data-good={delta.good === DeltaGood.Down ? DeltaGood.Down : undefined}
       >
@@ -608,7 +631,7 @@ function DeltaMark({ delta }: { delta: DeltaItem }) {
         {change.direction === 'down' && (
           <ArrowDownRight size={12} weight="bold" aria-hidden="true" />
         )}
-        {change.label}
+        <Count>{change.label}</Count>
       </span>
       {delta.label && <span className="td-delta-label">{delta.label}</span>}
     </span>
@@ -637,9 +660,7 @@ function Metric({ node }: Parameters<Renderer<'Metric'>>[0]) {
     >
       {label && <div className="td-metric-label">{label}</div>}
       <div className="td-metric-value">
-        {prefix}
-        {formatNumber(value, format)}
-        {suffix}
+        <Count>{`${prefix ?? ''}${formatNumber(value, format)}${suffix ?? ''}`}</Count>
       </div>
       {(changes.length > 0 || note) && (
         <div className="td-metric-foot">
@@ -755,7 +776,7 @@ function GenUiProgress({ node }: Parameters<Renderer<'Progress'>>[0]) {
           className="text-(--td-text-secondary) tabular-nums"
           aria-hidden="true"
         >
-          {formatNumber(value)} / {formatNumber(max)}
+          <Count>{`${formatNumber(value)} / ${formatNumber(max)}`}</Count>
         </span>
       </div>
       <Progress
@@ -769,15 +790,15 @@ function GenUiProgress({ node }: Parameters<Renderer<'Progress'>>[0]) {
 }
 
 function GenUiRating({ node }: Parameters<Renderer<'Rating'>>[0]) {
-  const { value, max = RATING_STARS, label, count } = node.props
+  const { value, max = RATING_STARS, shape, label, count } = node.props
   const many = text(count)
   return (
     <div className="td-rating-line">
       {label && <span className="td-rating-label">{label}</span>}
-      <Rating value={value} max={max} label={label} readOnly />
-      {/* The number is the score; the stars are its picture. */}
+      <Rating value={value} max={max} shape={shape} label={label} readOnly />
+      {/* The number is the score; the marks are its picture. */}
       <span className="td-rating-value" aria-hidden="true">
-        {formatNumber(value)}
+        <Count>{formatNumber(value)}</Count>
       </span>
       {many && (
         <span className="td-rating-count">

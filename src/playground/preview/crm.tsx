@@ -568,6 +568,9 @@ const View = { Leads: 'leads', Inbox: 'inbox' } as const
 type View = (typeof View)[keyof typeof View]
 
 /** `narrow`: a phone's width, where the sidebar starts folded and floats out over the page. */
+/** What the workspace is drawn from: its records, its people, its saved lists and its inbox. */
+export const CRM_DATA = { companies: COMPANIES, people: PEOPLE, lists: LISTS, messages: MESSAGES }
+
 export function CrmWorkspace({ narrow = false }: { narrow?: boolean }) {
   const [view, setView] = React.useState<View>(View.Leads)
   const [list, setList] = React.useState<string | null>(null)

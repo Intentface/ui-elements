@@ -9,6 +9,9 @@ changing a widget, a catalog component or a token.
 - `pnpm dev`: the playground on http://localhost:5173
 - `pnpm typecheck`, `pnpm test`, `pnpm build`: run all three before calling a
   change done.
+- `pnpm props`: rewrites `src/components/props.gen.json`, the widgets' props
+  as the App UI reference lists them. Run it after changing a widget's props;
+  a test fails while the file is behind the types.
 
 ## Rules
 

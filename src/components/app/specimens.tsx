@@ -54,6 +54,7 @@ import {
   PopoverTrigger,
   Progress,
 } from '@/components/view'
+import type { ComponentName } from '@/components/component-props'
 import { dayKey, shiftDays } from '@shared/lib/genui/calendar'
 import { Size } from '@shared/lib/genui/catalog'
 import { InitialsAvatar } from '@/components/genui/row'
@@ -61,6 +62,7 @@ import { Agenda, type AgendaEvent, AgendaTone, eventTime } from './agenda'
 import { DataGrid, type DataGridColumn } from './data-grid'
 import { applyFilters, type Filter, type FilterField, FilterKind } from './filter'
 import { FilterBar } from './filter-bar'
+import { Kanban } from './kanban'
 import { Nav, type NavNode, NavTree } from './nav'
 import { Shell } from './shell'
 import { TabStrip, useTabs } from './tab-strip'
@@ -77,10 +79,21 @@ export const AppSpecimenGroup = {
 } as const
 export type AppSpecimenGroup = (typeof AppSpecimenGroup)[keyof typeof AppSpecimenGroup]
 
+/**
+ * Draws one part of a specimen made of several (a card of a row of cards),
+ * so a host can bring the parts in one at a time.
+ */
+export type SpecimenPart = (part: React.ReactNode, index: number) => React.ReactNode
+
 interface AppSpecimen {
   name: string
   group: AppSpecimenGroup
-  render: () => React.ReactNode
+  /** `each`, where given, draws each of its parts: the specimen still lays them out. */
+  render: (each?: SpecimenPart) => React.ReactNode
+  /** The data it is drawn from, where it is drawn from data: shown as JSON. */
+  data?: unknown
+  /** The widgets it draws, whose props the reference lists. */
+  components?: readonly ComponentName[]
 }
 
 const Row = ({ children }: { children: React.ReactNode }) => (
@@ -664,34 +677,139 @@ function AgendaSpecimen() {
   )
 }
 
-function CardSpecimen() {
+const CARD_MEETINGS = [MEETINGS[6], MEETINGS[3]]
+
+function CardSpecimen({ each = (part) => part }: { each?: SpecimenPart }) {
   return (
-    <div className="flex flex-wrap items-start gap-4">
-      <div className="w-80 max-w-full">
-        <MeetingCard meeting={MEETINGS[6]} />
-      </div>
-      <div className="w-80 max-w-full">
-        <MeetingCard meeting={MEETINGS[3]} />
-      </div>
+    // Each up to a card's width, and narrower where the column is: a phone.
+    <div className="flex min-w-0 flex-wrap items-start gap-4">
+      {CARD_MEETINGS.map((meeting, i) => (
+        <div key={meeting.id} className="min-w-0 max-w-80 flex-[1_1_16rem]">
+          {each(<MeetingCard meeting={meeting} />, i)}
+        </div>
+      ))}
     </div>
   )
 }
 
+/* ── Kanban: a small board, its cards moved by the pointer ── */
+
+const STAGES = [
+  { id: 'todo', label: 'To do', limit: 3 },
+  { id: 'doing', label: 'Doing', limit: 2 },
+  { id: 'done', label: 'Done' },
+]
+
+interface Story {
+  id: string
+  title: string
+  stage: string
+  owner: string
+  tone: 'secondary' | 'warning' | 'destructive' | 'outline'
+  label: string
+}
+
+const STORIES: Story[] = [
+  { id: 'S-12', title: 'Import contacts from a spreadsheet', stage: 'todo', owner: 'Ana Lima', tone: 'secondary', label: 'Import' },
+  { id: 'S-14', title: 'Merge duplicate companies', stage: 'todo', owner: 'Ben Cho', tone: 'outline', label: 'Data' },
+  { id: 'S-09', title: 'Renewal reminders a month ahead', stage: 'doing', owner: 'Kai Ross', tone: 'warning', label: 'Renewals' },
+  { id: 'S-07', title: 'Invoices missing their VAT number', stage: 'doing', owner: 'Noor Haddad', tone: 'destructive', label: 'Billing' },
+  { id: 'S-03', title: 'Owner shown on every deal', stage: 'done', owner: 'Ana Lima', tone: 'secondary', label: 'Deals' },
+]
+
+function KanbanSpecimen() {
+  const [stories, setStories] = React.useState(STORIES)
+  const [open, setOpen] = React.useState<string | null>(null)
+  return (
+    <Kanban
+      columns={STAGES}
+      items={stories}
+      itemKey={(story) => story.id}
+      columnOf={(story) => story.stage}
+      cardLabel={(story) => `${story.id}, ${story.title}`}
+      onOpen={(story) => setOpen(open === story.id ? null : story.id)}
+      activeKey={open}
+      onMove={(id, stage, before) =>
+        setStories((all) => {
+          const story = all.find((other) => other.id === id)
+          if (!story) return all
+          const rest = all.filter((other) => other.id !== id)
+          const at = before === null ? -1 : rest.findIndex((other) => other.id === before)
+          const moved = { ...story, stage }
+          return at === -1 ? [...rest, moved] : [...rest.slice(0, at), moved, ...rest.slice(at)]
+        })
+      }
+      card={(story, column) => (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-(--td-text-muted) tabular-nums">{story.id}</span>
+            <InitialsAvatar name={story.owner} size={Size.Small} />
+          </div>
+          <span className={column.id === 'done' ? 'text-(--td-text-secondary) line-through' : 'font-medium'}>
+            {story.title}
+          </span>
+          <span>
+            <Badge variant={story.tone}>{story.label}</Badge>
+          </span>
+        </>
+      )}
+    />
+  )
+}
+
 export const APP_SPECIMENS: AppSpecimen[] = [
-  { name: 'Menu', group: AppSpecimenGroup.Menus, render: () => <MenuSpecimen /> },
-  { name: 'Combobox', group: AppSpecimenGroup.Menus, render: () => <ComboboxSpecimen /> },
-  { name: 'Popover', group: AppSpecimenGroup.Menus, render: () => <PopoverSpecimen /> },
-  { name: 'Shell', group: AppSpecimenGroup.Structure, render: () => <ShellSpecimen /> },
+  {
+    name: 'Menu',
+    components: ['Menu', 'MenuTrigger', 'MenuContent', 'MenuItem', 'MenuCheckboxItem', 'MenuRadioGroup', 'MenuRadioItem', 'MenuGroup', 'MenuSeparator', 'MenuSub', 'MenuSubTrigger'],
+    group: AppSpecimenGroup.Menus, render: () => <MenuSpecimen /> },
+  {
+    name: 'Combobox',
+    components: ['Combobox'],
+    group: AppSpecimenGroup.Menus, render: () => <ComboboxSpecimen /> },
+  {
+    name: 'Popover',
+    components: ['Popover', 'PopoverTrigger', 'PopoverContent', 'PopoverTitle', 'PopoverClose'],
+    group: AppSpecimenGroup.Menus, render: () => <PopoverSpecimen /> },
+  {
+    name: 'Shell',
+    components: ['Shell', 'Shell.Sidebar', 'Shell.SidebarHeader', 'Shell.Trigger', 'Shell.Viewport', 'Shell.Page', 'Shell.Header'],
+    group: AppSpecimenGroup.Structure, render: () => <ShellSpecimen /> },
   {
     name: 'Nav',
+    components: ['Nav', 'Nav.List', 'Nav.Item', 'Nav.Group', 'Nav.Trigger', 'Nav.Section', 'Nav.Action'],
     group: AppSpecimenGroup.Structure,
     render: () => <div className="max-w-64 py-2">{SPECIMEN_NAV}</div>,
   },
-  { name: 'FileList', group: AppSpecimenGroup.Structure, render: () => <FileListSpecimen /> },
-  { name: 'TabStrip', group: AppSpecimenGroup.Structure, render: () => <TabStripSpecimen /> },
-  { name: 'TabPeek', group: AppSpecimenGroup.Structure, render: () => <TabPeekSpecimen /> },
-  { name: 'FilterBar', group: AppSpecimenGroup.Records, render: () => <FilterBarSpecimen /> },
-  { name: 'DataGrid', group: AppSpecimenGroup.Records, render: () => <DataGridSpecimen /> },
-  { name: 'Agenda', group: AppSpecimenGroup.Widgets, render: () => <AgendaSpecimen /> },
-  { name: 'Card', group: AppSpecimenGroup.Widgets, render: () => <CardSpecimen /> },
+  {
+    name: 'FileList',
+    components: ['NavTree'],
+    group: AppSpecimenGroup.Structure, render: () => <FileListSpecimen /> },
+  {
+    name: 'TabStrip',
+    components: ['TabStrip', 'TabStrip.Bar', 'TabStrip.List', 'TabStrip.Tab', 'TabStrip.Viewport'],
+    group: AppSpecimenGroup.Structure, render: () => <TabStripSpecimen />, data: DOCS },
+  {
+    name: 'TabPeek',
+    components: ['TabStrip.Preview'],
+    group: AppSpecimenGroup.Structure, render: () => <TabPeekSpecimen /> },
+  {
+    name: 'FilterBar',
+    components: ['FilterBar'],
+    group: AppSpecimenGroup.Records, render: () => <FilterBarSpecimen />, data: ACCOUNTS },
+  {
+    name: 'DataGrid',
+    components: ['DataGrid'],
+    group: AppSpecimenGroup.Records, render: () => <DataGridSpecimen />, data: ACCOUNTS },
+  {
+    name: 'Kanban',
+    components: ['Kanban'],
+    group: AppSpecimenGroup.Records,
+    render: () => <KanbanSpecimen />,
+    data: { columns: STAGES, items: STORIES },
+  },
+  {
+    name: 'Agenda',
+    components: ['Agenda'],
+    group: AppSpecimenGroup.Widgets, render: () => <AgendaSpecimen />, data: MEETINGS },
+  { name: 'Card', group: AppSpecimenGroup.Widgets, render: (each) => <CardSpecimen each={each} /> },
 ]

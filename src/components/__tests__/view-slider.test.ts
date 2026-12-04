@@ -83,6 +83,24 @@ describe('Slider', () => {
     expect(moving.map((el) => el.textContent)).toEqual(['3'])
   })
 
+  it('eases to a press, then follows the drag until the pointer lifts', () => {
+    render({ label: 'Confidence', defaultValue: 10 })
+    const bar = () => container.querySelector('.td-slider-bar') as HTMLElement
+    act(() => {
+      input().dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    })
+    move(40)
+    expect(bar().hasAttribute('data-dragging')).toBe(false)
+    move(41)
+    expect(bar().hasAttribute('data-dragging')).toBe(true)
+    act(() => {
+      window.dispatchEvent(new Event('pointerup'))
+    })
+    expect(bar().hasAttribute('data-dragging')).toBe(false)
+    move(42)
+    expect(bar().hasAttribute('data-dragging')).toBe(false)
+  })
+
   it('adds a taller tick at zero when the range crosses it', () => {
     render({ label: 'Rotation', min: -30, max: 30 })
     // Tenths of -30..30 already land on zero, so it is marked, not added.

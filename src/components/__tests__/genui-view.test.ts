@@ -121,7 +121,6 @@ describe('GenUiView', () => {
       'Account lead, Northwind', // Profile subtitle
       'Proposal review playbook', // LinkCard
       'Room 4', // CalendarEvent
-      'Forecast locked', // PageHeader status
       'Weekly new deals', // Heading
       '2 pts', // Metric delta given as text, shown as written
     ]) {
@@ -1088,41 +1087,59 @@ describe('a view written by a chat tool call', () => {
     },
   }
 
-  it('holds an unfinished element in a skeleton while it streams', async () => {
+  it('draws an unfinished element as itself, part drawn, while it streams', async () => {
     await renderProps({ spec: half, data: {}, streaming: true })
     expect(text()).toContain('Renewal')
     expect(text()).not.toContain("can't be shown")
-    expect(container.querySelector('.td-wait')).not.toBeNull()
+    expect(container.querySelector('.td-ghost .td-metric, .td-ghost [class*="metric"]')).not.toBeNull()
   })
 
-  it('holds a named child that is not written yet in a skeleton too', async () => {
+  it('shows what is written of an element as it is written', async () => {
+    const writing = {
+      root: 'page',
+      elements: {
+        page: { type: 'Stack', props: {}, children: ['card'] },
+        card: { type: 'Card', props: { title: 'Pipel' } },
+      },
+    }
+    await renderProps({ spec: writing, data: {}, streaming: true })
+    expect(container.querySelector('.td-ghost')?.textContent).toContain('Pipel')
+    // Its children are not named yet: a body of lines holds their place.
+    expect(container.querySelector('.td-ghost .td-wait')).not.toBeNull()
+  })
+
+  it('grows a column at its foot: nothing waits below what is written', async () => {
     const named = {
       root: 'page',
       elements: { page: { type: 'Stack', props: {}, children: ['title', 'later'] }, title: half.elements.title },
     }
     await renderProps({ spec: named, data: {}, streaming: true })
-    expect(container.querySelectorAll('.genui-slot')).toHaveLength(3)
-    expect(container.querySelector('.td-wait')).not.toBeNull()
+    expect(container.querySelectorAll('.genui-slot')).toHaveLength(2)
+    expect(container.querySelector('.td-wait')).toBeNull()
   })
 
-  it('lands a container whole, once the next element starts', async () => {
+  it('holds a grid as one block while it is written, then a column for every child it names', async () => {
     const elements = {
       page: { type: 'Stack', props: {}, children: ['grid'] },
       grid: { type: 'Grid', props: { columns: 2 }, children: ['one', 'two'] },
     }
-    // The last element: still being written, so it waits as one skeleton.
+    // The page and the grid (being written): its children may not all be
+    // named yet, so it waits as one block, not a column per name so far.
     await renderProps({ spec: { root: 'page', elements }, data: {}, streaming: true })
     expect(container.querySelectorAll('.genui-slot')).toHaveLength(2)
     expect(container.querySelectorAll('.td-wait')).toHaveLength(1)
+    expect(container.querySelector('.td-ghost')).toBeNull()
 
     const next = { ...elements, one: { type: 'Metric', props: {} } }
     await renderProps({ spec: { root: 'page', elements: next }, data: {}, streaming: true })
-    // The page, the grid, and a slot for each tile it names.
+    // The grid has landed: the first tile is being written, and the second
+    // already holds its column.
     expect(container.querySelectorAll('.genui-slot')).toHaveLength(4)
-    expect(container.querySelectorAll('.td-wait')).toHaveLength(2)
+    expect(container.querySelectorAll('.td-wait')).toHaveLength(1)
+    expect(container.querySelectorAll('.td-ghost')).toHaveLength(1)
   })
 
-  it('sizes a waiting table from the rows written so far', async () => {
+  it('draws a table being written with the rows written so far', async () => {
     const table = {
       root: 'page',
       elements: {
@@ -1134,8 +1151,7 @@ describe('a view written by a chat tool call', () => {
       },
     }
     await renderProps({ spec: table, data: {}, streaming: true })
-    // A header row and one per row.
-    expect(container.querySelectorAll('.td-wait[data-shape="table"] [data-row]')).toHaveLength(7)
+    expect(container.querySelectorAll('.td-ghost tbody tr')).toHaveLength(6)
   })
 
   it('drops the skeletons once the stream ends unfinished', async () => {
@@ -1187,7 +1203,9 @@ describe('a view written by a chat tool call', () => {
       data: {},
       streaming: true,
     })
-    expect(container.querySelector('table')).toBeNull()
+    // Its rows wait as stand-ins, masked: not a row of the answer yet.
+    expect(container.querySelector('.td-ghost')).not.toBeNull()
+    expect(text()).not.toContain('Acme')
     await renderProps({
       spec: shownUiSpec(input, output),
       data: {},

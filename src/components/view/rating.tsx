@@ -1,16 +1,19 @@
 import * as React from 'react'
-import { Star } from '@/components/icons'
+import { Circle, Heart, type Icon, Star } from '@/components/icons'
+import { RatingShape } from '@shared/lib/genui/catalog'
 import { cn } from '@/lib/utils'
 
 type RatingSize = 'sm' | 'md' | 'lg'
 
 interface RatingProps {
-  /** The score; a fraction fills part of a star where the rating is read-only. */
+  /** The score; a fraction fills part of a mark where the rating is read-only. */
   value?: number
   defaultValue?: number
   onValueChange?: (value: number) => void
-  /** How many stars. */
+  /** How many marks. */
   max?: number
+  /** The mark it is drawn in: a star unless told otherwise. */
+  shape?: RatingShape
   /** What is rated: the group's name for a screen reader. */
   label?: string
   /** Shows the score without letting the reader change it. */
@@ -27,30 +30,39 @@ const clamp = (n: number, low: number, high: number) =>
 const fillOf = (score: number, index: number) =>
   `${Math.round(clamp(score - index, 0, 1) * 100)}%`
 
-function StarMark({ fill }: { fill: string }) {
+const MARKS: Record<RatingShape, Icon> = {
+  [RatingShape.Star]: Star,
+  [RatingShape.Heart]: Heart,
+  [RatingShape.Circle]: Circle,
+}
+
+function StarMark({ fill, shape }: { fill: string; shape: RatingShape }) {
+  const Mark = MARKS[shape]
   return (
     <span
       className="td-rating-star"
       style={{ '--td-star-fill': fill } as React.CSSProperties}
       aria-hidden="true"
     >
-      <Star weight="fill" className="td-rating-empty" />
-      <Star weight="fill" className="td-rating-full" />
+      <Mark weight="fill" className="td-rating-empty" />
+      <Mark weight="fill" className="td-rating-full" />
     </span>
   )
 }
 
 /**
- * A score as a row of stars. Read-only, it is one image ("4.4 out of 5") and
- * fills a fraction of a star. As an input it is a radio group of whole stars,
- * so the arrow keys move along it as along any radio group, and pointing at a
- * star shows what picking it would give.
+ * A score as a row of marks: stars, hearts or circles, in the theme's ink.
+ * Read-only, it is one image ("4.4 out of 5") and fills a fraction of a mark.
+ * As an input it is a radio group of whole marks, so the arrow keys move
+ * along it as along any radio group, and pointing at a mark shows what
+ * picking it would give.
  */
 export function Rating({
   value: controlled,
   defaultValue = 0,
   onValueChange,
   max = 5,
+  shape = RatingShape.Star,
   label,
   readOnly,
   disabled,
@@ -74,7 +86,7 @@ export function Rating({
         data-size={size}
       >
         {indices.map((i) => (
-          <StarMark key={i} fill={fillOf(value, i)} />
+          <StarMark key={i} fill={fillOf(value, i)} shape={shape} />
         ))}
       </span>
     )
@@ -115,7 +127,7 @@ export function Rating({
             <span className="sr-only">
               {score} of {stars}
             </span>
-            <StarMark fill={fillOf(shown, i)} />
+            <StarMark fill={fillOf(shown, i)} shape={shape} />
           </label>
         )
       })}

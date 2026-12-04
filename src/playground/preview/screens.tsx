@@ -10,6 +10,7 @@ import {
 import {
   Avatar,
   Button,
+  Count,
   Popover,
   PopoverContent,
   PopoverTitle,
@@ -67,20 +68,24 @@ function MiniApp({
   )
 }
 
+/**
+ * A headline number. Each of its lines is one line whatever it says, so a
+ * value changing under a slider never changes the size of the card.
+ */
 function Figure({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: 'danger' | 'success' }) {
   return (
-    <div className="flex min-w-32 flex-1 flex-col gap-1 rounded-[min(var(--td-corner),0.75rem)] bg-(--td-text)/4 px-4 py-3">
+    <div className="flex min-w-[11rem] flex-1 flex-col gap-1 rounded-[min(var(--td-corner),0.75rem)] bg-(--td-text)/4 px-4 py-3 whitespace-nowrap">
       <span className={muted}>{label}</span>
       <span
         className={cn(
-          `${heading} text-(length:--td-h3) leading-tight tabular-nums`,
+          `${heading} text-(length:--td-h3) leading-tight tabular-nums transition-colors duration-300`,
           tone === 'danger' && 'text-(--td-danger)',
           tone === 'success' && 'text-(--td-success)',
         )}
       >
-        {value}
+        <Count>{value}</Count>
       </span>
-      {note && <span className={faint}>{note}</span>}
+      {note && <Count className={faint}>{note}</Count>}
     </div>
   )
 }
@@ -139,6 +144,7 @@ function project(a: Assumptions) {
       Costs: Math.round(month.costs),
     })),
     arr: year[11].revenue * 12,
+    monthly: year[11].revenue,
     cash: year[11].cash,
     evenAt,
     dryAt,
@@ -147,7 +153,8 @@ function project(a: Assumptions) {
 
 const k = (thousands: number) =>
   Math.abs(thousands) >= 1000 ? `€${(thousands / 1000).toFixed(2)}m` : `€${Math.round(thousands)}k`
-const monthName = (index: number) => `${MONTHS[index % 12]}${index >= 12 ? ' next year' : ''}`
+/** Which of the two years a month of the projection falls in. */
+const yearOf = (index: number) => (index >= 12 ? 'Next year' : 'This year')
 
 /** The chart is a view, as a model would write it: only its data changes. */
 const SCENARIO_CHART = {
@@ -161,13 +168,19 @@ const SCENARIO_CHART = {
   },
 }
 
+/** What the planner is drawn from: where the company starts, what it costs, and the three scenarios. */
+export const SCENARIO_DATA = { start: START, costs: COST, scenarios: SCENARIOS }
+
 export function ScenarioPlanner() {
   const [all, setAll] = React.useState<Record<ScenarioId, Assumptions>>(SCENARIOS)
   const [id, setId] = React.useState<ScenarioId>('base')
   const a = all[id]
   const set = (patch: Partial<Assumptions>) => setAll((before) => ({ ...before, [id]: { ...before[id], ...patch } }))
   const result = project(a)
-  const data = React.useMemo(() => ({ months: result.rows }), [JSON.stringify(result.rows)])
+  const months = React.useMemo(() => ({ months: result.rows }), [JSON.stringify(result.rows)])
+  // The chart is the costly part to draw: it comes a moment after the slider
+  // and the figures when the hand moves faster than it can be drawn.
+  const data = React.useDeferredValue(months)
   const preset = SCENARIOS[id]
   const edited = (['growth', 'churn', 'price', 'hires'] as const).some((key) => a[key] !== preset[key])
 
@@ -178,12 +191,11 @@ export function ScenarioPlanner() {
       note="Next year, month by month"
       actions={
         <>
-          {edited && (
-            <Button variant="ghost" size="sm" onClick={() => set(preset)}>
-              <ArrowClockwise size={13} />
-              Reset
-            </Button>
-          )}
+          {/* Always there, so the header is the same size edited or not. */}
+          <Button variant="ghost" size="sm" className={edited ? undefined : 'invisible'} onClick={() => set(preset)}>
+            <ArrowClockwise size={13} />
+            Reset
+          </Button>
           <ToggleGroup
             type="single"
             value={id}
@@ -240,16 +252,17 @@ export function ScenarioPlanner() {
 
         <div className="flex min-w-0 flex-col gap-4 p-4">
           <div className="flex flex-wrap gap-3">
-            <Figure label="ARR in December" value={k(result.arr)} />
+            <Figure label="ARR in December" value={k(result.arr)} note={`${k(result.monthly)} a month`} />
             <Figure
               label="Breaks even"
-              value={result.evenAt === -1 ? 'Not in two years' : monthName(result.evenAt)}
+              value={result.evenAt === -1 ? 'Not yet' : MONTHS[result.evenAt % 12]}
+              note={result.evenAt === -1 ? 'Not within two years' : yearOf(result.evenAt)}
               tone={result.evenAt === -1 ? 'danger' : undefined}
             />
             <Figure
               label="Cash"
-              value={result.dryAt === -1 ? k(result.cash) : `Out in ${monthName(result.dryAt)}`}
-              note={result.dryAt === -1 ? 'In the bank in December' : undefined}
+              value={result.dryAt === -1 ? k(result.cash) : `Out in ${MONTHS[result.dryAt % 12]}`}
+              note={result.dryAt === -1 ? 'Left in December' : yearOf(result.dryAt)}
               tone={result.dryAt === -1 ? undefined : 'danger'}
             />
           </div>
@@ -263,17 +276,23 @@ export function ScenarioPlanner() {
                   type="button"
                   aria-pressed={key === id}
                   onClick={() => setId(key)}
-                  className={`grid cursor-pointer grid-cols-[1fr_repeat(3,minmax(0,7rem))] items-center gap-3 border-0 border-b ${line} bg-transparent px-2 py-2 text-left text-(length:--td-small) text-(--td-text) outline-none last:border-b-0 hover:bg-(--td-text)/4 focus-visible:bg-(--td-text)/6 aria-pressed:bg-(--td-text)/6`}
+                  className={`grid cursor-pointer grid-cols-[1fr_repeat(3,minmax(0,7rem))] items-center gap-3 border-0 border-b ${line} bg-transparent px-2 py-2 text-left text-(length:--td-small) whitespace-nowrap text-(--td-text) outline-none last:border-b-0 hover:bg-(--td-text)/4 focus-visible:bg-(--td-text)/6 aria-pressed:bg-(--td-text)/6`}
                 >
                   <span className="font-medium">{SCENARIOS[key].label}</span>
-                  <span className="text-right tabular-nums">{k(other.arr)}</span>
+                  <span className="text-right tabular-nums">
+                    <Count>{k(other.arr)}</Count>
+                  </span>
                   <span className={`text-right ${muted}`}>
-                    {other.evenAt === -1 ? 'No break-even' : `Even ${other.evenAt >= 12 ? 'next' : 'in'} ${MONTHS[other.evenAt % 12]}`}
+                    <Count>
+                      {other.evenAt === -1 ? 'No break-even' : `Even ${other.evenAt >= 12 ? 'next' : 'in'} ${MONTHS[other.evenAt % 12]}`}
+                    </Count>
                   </span>
                   <span
-                    className={`text-right tabular-nums ${other.dryAt === -1 ? muted : 'text-(--td-danger)'}`}
+                    className={`text-right tabular-nums transition-colors duration-300 ${other.dryAt === -1 ? muted : 'text-(--td-danger)'}`}
                   >
-                    {other.dryAt === -1 ? `${k(other.cash)} left` : `Dry ${other.dryAt >= 12 ? 'next' : 'in'} ${MONTHS[other.dryAt % 12]}`}
+                    <Count>
+                      {other.dryAt === -1 ? `${k(other.cash)} left` : `Dry ${other.dryAt >= 12 ? 'next' : 'in'} ${MONTHS[other.dryAt % 12]}`}
+                    </Count>
                   </span>
                 </button>
               )
@@ -389,6 +408,9 @@ function WeekCell({
   )
 }
 
+/** What the planner is drawn from: the team, the projects and their budgets, and who is on what each week. */
+export const RESOURCE_DATA = { weeks: WEEKS, people: PEOPLE, projects: PROJECTS, plan: PLAN }
+
 export function ResourcePlanner() {
   const [plan, setPlan] = React.useState(PLAN)
   const [focus, setFocus] = React.useState<ProjectId | null>(null)
@@ -421,7 +443,7 @@ export function ResourcePlanner() {
         <div className="min-w-0 overflow-x-auto p-4">
           <div className="min-w-[40rem]">
             <div className={`grid items-center gap-1 pb-2 ${faint}`} style={columns}>
-              <span>{Math.round((planned / capacity) * 100)}% of the team's time is planned</span>
+              <Count>{`${Math.round((planned / capacity) * 100)}% of the team's time is planned`}</Count>
               {WEEKS.map((week) => (
                 <span key={week} className="px-1.5">
                   {week}
@@ -456,7 +478,7 @@ export function ResourcePlanner() {
                     />
                   ))}
                   <span className={`text-right tabular-nums ${load > 1 ? 'text-(--td-danger)' : muted}`}>
-                    {Math.round(load * 100)}%
+                    <Count>{`${Math.round(load * 100)}%`}</Count>
                   </span>
                 </div>
               )
@@ -481,7 +503,7 @@ export function ResourcePlanner() {
                   <span className="size-2 shrink-0 rounded-full" style={{ background: project.color }} />
                   <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
                   <span className={`tabular-nums ${over ? 'text-(--td-danger)' : muted}`}>
-                    {used} / {project.budget}d
+                    <Count>{`${used} / ${project.budget}d`}</Count>
                   </span>
                 </span>
                 <Progress value={used} max={project.budget} />

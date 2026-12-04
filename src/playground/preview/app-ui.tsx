@@ -1,8 +1,10 @@
 import * as React from 'react'
 import { Segmented } from '../ui/controls'
-import { CrmWorkspace } from './crm'
-import { KanbanBoard } from './kanban'
-import { ResourcePlanner, ScenarioPlanner } from './screens'
+import { Replayed, ReplayActions, useReplay } from './app-replay'
+import { DataDialog } from './component-list'
+import { CRM_DATA, CrmWorkspace } from './crm'
+import { KANBAN_DATA, KanbanBoard } from './kanban'
+import { RESOURCE_DATA, ResourcePlanner, SCENARIO_DATA, ScenarioPlanner } from './screens'
 import { type PreviewMode, Surfaces } from './surface'
 
 /* ──────────────────────────────────────
@@ -17,10 +19,15 @@ import { type PreviewMode, Surfaces } from './surface'
    ────────────────────────────────────── */
 
 const SCREENS = [
-  { value: 'crm', label: 'CRM workspace', render: (narrow: boolean) => <CrmWorkspace narrow={narrow} /> },
-  { value: 'scenario', label: 'Scenario planner', render: () => <ScenarioPlanner /> },
-  { value: 'resources', label: 'Resource planner', render: () => <ResourcePlanner /> },
-  { value: 'kanban', label: 'Kanban board', render: () => <KanbanBoard /> },
+  {
+    value: 'crm',
+    label: 'CRM workspace',
+    render: (narrow: boolean) => <CrmWorkspace narrow={narrow} />,
+    data: CRM_DATA,
+  },
+  { value: 'scenario', label: 'Scenario planner', render: () => <ScenarioPlanner />, data: SCENARIO_DATA },
+  { value: 'resources', label: 'Resource planner', render: () => <ResourcePlanner />, data: RESOURCE_DATA },
+  { value: 'kanban', label: 'Kanban board', render: () => <KanbanBoard />, data: KANBAN_DATA },
 ] as const
 type ScreenId = (typeof SCREENS)[number]['value']
 
@@ -32,28 +39,37 @@ export function AppUi({ mode, width }: { mode: PreviewMode; width: number | null
   const screen = SCREENS.find((s) => s.value === id) ?? SCREENS[0]
   // A phone or a tablet: the frame gives its room to the app, and a sidebar starts folded.
   const narrow = width !== null
+  // Each screen comes in as a widget does: streamed, waiting for its data, arriving.
+  const replay = useReplay(screen.data)
+  const [showData, setShowData] = React.useState(false)
   return (
     <div className="p-4">
       <div className="mx-auto" style={{ maxWidth: width ?? 1600 }}>
-        <div className="pg-scroll mb-3 overflow-x-auto">
-          <Segmented
-            label="Screen"
-            value={screen.value}
-            options={SCREENS.map(({ value, label }) => ({ value, label }))}
-            onChange={setId}
-          />
+        <div className="mb-3 flex items-center gap-3">
+          <div className="pg-scroll min-w-0 overflow-x-auto">
+            <Segmented
+              label="Screen"
+              value={screen.value}
+              options={SCREENS.map(({ value, label }) => ({ value, label }))}
+              onChange={setId}
+            />
+          </div>
+          <div className="ml-auto flex shrink-0 gap-0.5">
+            <ReplayActions onReplay={replay.start} onData={() => setShowData(true)} />
+          </div>
         </div>
-        {/* Each app draws its own frame; side by side, each mode keeps a ground to stand on. */}
-        <div className={mode === 'split' ? 'pg-frame' : undefined}>
-          <Surfaces mode={mode} surfaceClassName={mode === 'split' ? '@container p-3' : '@container bg-transparent!'}>
+        {/* Each app draws its own frame. */}
+        <div>
+          <Surfaces mode={mode} surfaceClassName="@container bg-transparent!">
             {() => (
               <div key={`${screen.value}:${narrow}`} style={THEME_SPACING}>
-                {screen.render(narrow)}
+                <Replayed state={replay.state}>{() => screen.render(narrow)}</Replayed>
               </div>
             )}
           </Surfaces>
         </div>
       </div>
+      <DataDialog title={screen.label} data={screen.data} open={showData} onClose={() => setShowData(false)} />
     </div>
   )
 }

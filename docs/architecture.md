@@ -151,7 +151,18 @@ them into small apps of the kind a model builds inside a product (a scenario
 planner and a resource planner in `screens.tsx`, a kanban board in
 `kanban.tsx`), beside one
 whole workspace (`crm.tsx`), so a theme can be judged on controls at work. The screens hold their state in
-React and do nothing outside themselves. The controls are **not** in the
+React and do nothing outside themselves.
+
+Each App UI tile and screen replays coming in, as a catalog tile does
+(`preview/app-replay.tsx`). What comes in to an app's widget is its data,
+not a view a model wrote, so *streaming in* stands it as its whole skeleton
+(`Ghost whole`) and lands its pieces in the order they are laid down in
+(`written`, the share of its text written so far), each coming in over its
+mark as a streamed view's content does, at the pace its data's JSON would be
+written at; *waiting for its data* holds the skeleton until the
+data lands; *arriving* plays `arrive`. A specimen or screen that is drawn
+from data names it (`data` on the specimen, `*_DATA` beside the screen), and
+its tile shows it as JSON. The controls are **not** in the
 catalog: how a model's view names state and actions differs per app, so no
 interaction model is fixed here. An app that wants a model to place controls
 adds catalog entries for them together with its own state and actions.
@@ -168,6 +179,7 @@ headless part, as the chat UI is:
 | `TabStrip` | `@intentface/ui/tabs` | Open documents: tabs the app adds and closes. With `peek`, hovering a tab floats `TabStrip.Preview` |
 | `DataGrid` | TanStack Table | Rows that are sorted, picked and opened, columns that resize, any content in a cell |
 | `FilterBar` | none | A chip per condition, edited through `Menu`, `Combobox` and `Popover`. The filters are plain data; `applyFilters` narrows rows with them |
+| `Kanban` | none | Columns of cards moved by the pointer: the card lifts, the others slide aside, the board scrolls at its edges, and the card settles into the gap. The app draws each card and is told where it was let go (`onMove`) |
 | `Agenda` | none | A small calendar: a strip of the week's days over the picked day's events, each a row in its kind's colour. `detail` draws what opens beside a pressed event. Its days are a `ToggleGroup` |
 
 Three widgets they are built on live with the others in
@@ -247,6 +259,13 @@ Every control reads the same few rules, declared at the top of
   the ink, and always solid.
 - **Hover and press** mix a face with the ink behind it; they never fade it
   with `opacity`, which lets the surface through and reads as disabled.
+- **A value that changes moves to its new self.** Text that shows a value
+  (a figure, a total, a count) is a `Count` (`view/count.tsx`): a number in
+  the same words counts from what is shown to what it now is, picking up
+  mid-count when it changes again, so a value under a dragged slider
+  follows without a jump; any other change crossfades. `arrive` counts up
+  with the same tween from zero, so a value coming in and a value changing
+  live are one motion. Don't write a changing value as bare text.
 - **Washes and lines** (`WASH`, `LINE`) are mixed from the theme's ink over
   whatever is behind them, so a tile stands clear on the page, on a card and
   in a dark section alike. Don't swap one for a surface token.
@@ -312,42 +331,63 @@ One number, `--td-depth`, from 0 (flat) to 1 (fully lit); a theme sets it as
 
 Motion lives in `getViewComponentCSS()` and `src/index.css`, on the motion
 tokens (`--duration-*`, `--ease-*`, `--blur-*`), each written with its value
-as a fallback.
+as a fallback. The theme's `--td-appear-*` tokens time content arriving.
 
 - **A view opening draws still.** Motion answers something: a tab picked, a
   section opened. Entrance animations are gated on that (`data-switched`,
   `data-touched`), not on mount.
-- **A model's answer streams in without jumping.** While `streaming` is
-  true, each node sits in a slot (`.genui-slot`) that stands at once with a
-  skeleton in it, from the moment its container lands. A skeleton is as close
-  to the size of what is coming as is known: the height that slot had last
-  time (by `memoryKey` and element id); else, once the element's kind is
-  written, that kind's shape, with as many rows or lines as its props so far
-  hold (`predictedCount`, which only grows), or at the height the last one
-  of its kind landed at (every metric in a view is one size). Skeleton lines
-  are sized from the theme's type and spacing, so n lines wait as tall as n
-  lines will be. An element lands whole, when the next one starts: a leaf
-  with all its rows, a container with a slot for every child it names, so
-  neither reflows per character. Landing is in place: the node comes into
-  focus (opacity and a small blur, `t-genui-focus`) while a copy of its
-  skeleton fades out over it. Nothing is eased from nothing, and a slot's
-  box is never held at a height that is not its content's. Where what a slot
-  holds changes height, the slot is the new height at once and its bottom
-  margin eases from the difference to zero (`ease` in `genui-view.tsx`,
-  260 to 480ms by distance), uncovering its new extent at the same pace, so
-  what follows moves smoothly and every measurement is of real content,
-  even mid-move. A landed slot never eases again: its later changes are its
-  children's. A node redraws only when its signature (its props and
-  subtree) changes, so a stream rewriting the spec each frame redraws only
-  what is being written. Skeletons breathe as a whole (opacity, 2.4s) and
-  together, timed from the document's clock, not their own mount. When a
-  stream ends unfinished, skeletons go and nothing replaces them. The
-  playground's replay (`useStreamedSpec`) also holds its stage at the height
-  the view had, so the page around a replay stands still.
-- **A node that waited arrives without moving.** While data loads, a bound
-  node is drawn as itself with stand-in data and masked (`.td-ghost`), so its
-  placeholder is exactly its size. When the data lands it comes into focus in
-  place (`.genui-arrive`).
+A generated component goes through three states, and each has its own
+motion. A reader never sees a streamed component before it is first drawn,
+so none of them animates from nothing.
+
+- **Being written: a skeleton of itself that fills in.** While `streaming`
+  is true, each node sits in a slot (`.genui-slot`). As soon as its kind is
+  written, the node is drawn as itself, with the props written so far plus
+  stand-ins derived from its catalog schema (`ghostProps` in `ghost.ts`: the
+  plainest value each prop's schema accepts, repaired until it parses). Each
+  stand-in word carries an invisible marker (U+2063), and `Ghost` in
+  `ghost-bars.tsx` masks only the text that holds one: one bar per measured
+  line of text, and one block per picture, drawing, control or chip still
+  standing in. Written text shows as it streams, so the skeleton is the real
+  layout and fills in place (skullet's approach). Charts and other drawings
+  return nothing until their data is written. Before its kind is known, a
+  node waits as a plain placeholder.
+  - **Where children stand.** Containers that lay children side by side
+    (`Grid`, `Split`, a horizontal `Stack`) give every named child a
+    placeholder at once, so the columns never reflow. Vertical containers
+    show only the children written so far (or the first one, if none is),
+    so a column grows at its foot.
+  - **Growth is instant; only shrinking eases.** A slot that gets taller is
+    that height at once. One that gets shorter eases its bottom margin from
+    the difference to zero (`ease` in `genui-view.tsx`, 260 to 480ms by
+    distance), so what follows moves smoothly.
+  - **Landing is quiet.** A node that lands over its part-drawn ghost
+    (`data-filled`) neither blurs nor fades: its marks fade out
+    (`td-mark-leave`) and its headline numbers count up. A node that lands
+    whole in one frame comes into focus (`t-genui-focus`) while a copy of
+    its placeholder fades over it.
+  - **Height memory.** Slot heights are remembered only under `memoryKey`,
+    and the height of each kind only within one view.
+  - **One shimmer.** Every skeleton runs one shimmer, a highlight sweeping
+    across the page (`@property --td-shimmer`, set on the containers and
+    timed from the document's clock), so separate skeletons sweep together
+    as one surface. The highlight comes from the theme's surface, or its ink
+    in dark mode.
+  - A node redraws only when its signature (its props and subtree) changes.
+    When a stream ends unfinished, skeletons go and nothing replaces them.
+- **Waiting for data: the same skeleton, whole.** A node whose bindings have
+  not resolved is drawn with stand-in data and masked the same way, so it
+  waits at exactly its size. When the data lands, its content arrives
+  (`.genui-arrive`).
+- **Content arriving.** `arrive()` in `arrive.ts` works on the drawn DOM, so
+  every component gets it without code of its own. Numbers a renderer marks
+  with `data-count` count up from zero in their own format (`countText`) and
+  pop in (transitions.dev's number pop-in), in tabular figures so they keep
+  their width. Text and pictures come in piece by piece in reading order:
+  fade, rise and blur, staggered. It plays when data lands, when a streamed
+  node lands (numbers only), and on a view rendered with `enter`; never on a
+  view that merely opens. Its timing comes from the theme's motion tokens
+  (`--td-appear-*`, see theme-tokens.md).
 - **Height without measuring.** A collapsible body stays mounted and its grid
   row tweens `0fr ↔ 1fr`.
 - **Reduced motion keeps fades** and drops anything that travels or blurs.

@@ -24,21 +24,13 @@ import { ToneBadge } from './tone-badge'
 interface PageHeaderProps {
   title: string
   subtitle?: string
-  status?: string
-  statusTone?: Tone
 }
 
-export function PageHeader({ title, subtitle, status, statusTone }: PageHeaderProps) {
+export function PageHeader({ title, subtitle }: PageHeaderProps) {
   return (
     <header className="td-page-header">
       <div className="min-w-0 flex-1">
-        {/* The status sits on the title's line. Beside the whole text block
-            it was centred between the title and the subtitle, level with
-            neither. */}
-        <div className="td-page-header-row">
-          <h2 className="td-page-header-title">{title}</h2>
-          {status && <ToneBadge tone={statusTone}>{status}</ToneBadge>}
-        </div>
+        <h2 className="td-page-header-title">{title}</h2>
         {subtitle && <div className="td-preview-byline">{subtitle}</div>}
       </div>
     </header>

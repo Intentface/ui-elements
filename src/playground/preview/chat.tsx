@@ -1,12 +1,14 @@
 import * as React from 'react'
 import {
   ArrowClockwise,
+  ArrowSquareOut,
   Brain,
   CaretDown,
   ChartBar,
   FileText,
   Globe,
   MagnifyingGlass,
+  Paperclip,
   Plus,
   Question,
   Quotes,
@@ -28,9 +30,18 @@ import {
   Shimmer,
   Steps,
   Thread,
+  useComposer,
 } from '@/components/chat'
 import { GenUiView } from '@/components/genui/genui-view'
-import { Button as WidgetButton } from '@/components/view'
+import {
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+  Button as WidgetButton,
+} from '@/components/view'
 import { Button } from '../ui/controls'
 import { type Answer, answerAt, type Script } from './chat-script'
 import { STARTER } from './compose'
@@ -365,8 +376,66 @@ const PLACEHOLDERS = [
   'Drop a file to attach it',
 ]
 
+/** What the model may use on the next message: the app's state, not the composer's. */
+const TOOLS = [
+  { name: 'search', label: 'Search', icon: Globe },
+  { name: 'think', label: 'Think', icon: Brain },
+] as const
+type Tools = Record<(typeof TOOLS)[number]['name'], boolean>
+
+/** Everything that can be added to a message, under one button. */
+function ToolsMenu({ tools, onChange }: { tools: Tools; onChange: (tools: Tools) => void }) {
+  const attachments = useComposer((composer) => composer.attachments)
+  return (
+    <Menu>
+      <MenuTrigger
+        render={<WidgetButton variant="ghost" size="icon" className="td-chat-tool" aria-label="Add" />}
+      >
+        <Plus size={16} />
+      </MenuTrigger>
+      <MenuContent side="top" align="start" sideOffset={8}>
+        <MenuItem icon={<Paperclip />} onClick={() => attachments.openFileDialog()}>
+          Attach files
+        </MenuItem>
+        <MenuSeparator />
+        {TOOLS.map(({ name, label, icon: Icon }) => (
+          <MenuCheckboxItem
+            key={name}
+            icon={<Icon />}
+            checked={tools[name]}
+            onCheckedChange={(checked) => onChange({ ...tools, [name]: checked })}
+          >
+            {label}
+          </MenuCheckboxItem>
+        ))}
+      </MenuContent>
+    </Menu>
+  )
+}
+
+/** The tools that are on, each a pill that turns its tool off. */
+function ActiveTools({ tools, onChange }: { tools: Tools; onChange: (tools: Tools) => void }) {
+  return TOOLS.filter(({ name }) => tools[name]).map(({ name, label, icon: Icon }) => (
+    <WidgetButton
+      key={name}
+      variant="ghost"
+      size="sm"
+      className="td-chat-tool"
+      aria-label={`Turn off ${label}`}
+      onClick={() => onChange({ ...tools, [name]: false })}
+    >
+      <span className="td-chat-tool-icon">
+        <Icon size={15} />
+        <X size={15} data-off="" />
+      </span>
+      {label}
+      <span className="td-chat-tool-dot" />
+    </WidgetButton>
+  ))
+}
+
 function ChatInput({ chat, generating }: { chat: Conversation; generating: boolean }) {
-  const [tools, setTools] = React.useState({ search: true, think: false })
+  const [tools, setTools] = React.useState<Tools>({ search: false, think: false })
   const commands = React.useMemo<ComposerCommandsMap>(
     () => ({
       ...COMMANDS,
@@ -394,7 +463,6 @@ function ChatInput({ chat, generating }: { chat: Conversation; generating: boole
     [chat.ask, chat.clear],
   )
   const asking = chat.questions !== undefined
-  const toggle = (name: keyof typeof tools) => setTools((t) => ({ ...t, [name]: !t[name] }))
 
   return (
     <Composer onSubmit={chat.send} commands={commands} questions={chat.questions} icons={ICONS}>
@@ -449,29 +517,8 @@ function ChatInput({ chat, generating }: { chat: Conversation; generating: boole
         ) : (
           <Composer.Actions>
             <div className="td-chat-composer-tools">
-              <Composer.AttachmentTrigger />
-              <WidgetButton
-                variant="ghost"
-                size="sm"
-                className="td-chat-tool"
-                aria-pressed={tools.search}
-                onClick={() => toggle('search')}
-              >
-                <Globe size={15} />
-                Search
-                {tools.search && <span className="td-chat-tool-dot" />}
-              </WidgetButton>
-              <WidgetButton
-                variant="ghost"
-                size="sm"
-                className="td-chat-tool"
-                aria-pressed={tools.think}
-                onClick={() => toggle('think')}
-              >
-                <Brain size={15} />
-                Think
-                {tools.think && <span className="td-chat-tool-dot" />}
-              </WidgetButton>
+              <ToolsMenu tools={tools} onChange={setTools} />
+              <ActiveTools tools={tools} onChange={setTools} />
             </div>
             <Composer.Submit isGenerating={generating} onStop={chat.stop} />
           </Composer.Actions>
@@ -559,7 +606,17 @@ export function Chat({ mode, width }: { mode: PreviewMode; width: number | null 
   return (
     <div className="h-full p-6">
       <div className="mx-auto flex h-full flex-col" style={{ maxWidth: width ?? undefined }}>
-        <div className="mb-3 flex items-center justify-end gap-2">
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+          {/* This chat is scripted; the one with a model and every setting is its own site. */}
+          <a
+            href="https://ui.intentface.com/playground"
+            target="_blank"
+            rel="noreferrer"
+            className="mr-auto flex h-7 items-center gap-1 rounded-md text-xs text-pg-ink-3 no-underline hover:text-pg-ink"
+          >
+            Try the live chat playground
+            <ArrowSquareOut size={12} />
+          </a>
           <Button variant="field" onClick={chat.ask}>
             <Question size={13} />
             Have it ask a question

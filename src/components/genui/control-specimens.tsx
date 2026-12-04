@@ -36,6 +36,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@/components/view'
+import type { ComponentName } from '@/components/component-props'
 
 /**
  * The reference's groups for widgets that are not catalog components.
@@ -64,6 +65,8 @@ interface Specimen {
   name: string
   group: SpecimenGroup
   render: () => React.ReactNode
+  /** The widgets it draws, whose props the reference lists. */
+  components?: readonly ComponentName[]
 }
 
 const Row = ({ children }: { children: React.ReactNode }) => (
@@ -107,8 +110,8 @@ function RatingSpecimen() {
       </Row>
       <Row>
         <Rating value={4.4} readOnly size="sm" />
-        <Rating value={2.5} readOnly />
-        <Rating value={3} readOnly size="lg" disabled />
+        <Rating value={2.5} readOnly shape="heart" />
+        <Rating value={3} readOnly size="lg" shape="circle" />
       </Row>
     </Column>
   )
@@ -221,6 +224,7 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'Slider',
+    components: ['Slider'],
     group: SpecimenGroup.Inputs,
     render: () => (
       <div className="flex items-stretch gap-6">
@@ -258,6 +262,7 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'Button',
+    components: ['Button'],
     group: SpecimenGroup.Actions,
     render: () => (
       <div className="flex flex-col gap-3">
@@ -280,6 +285,7 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'TextField',
+    components: ['Field', 'Input', 'Textarea'],
     group: SpecimenGroup.Inputs,
     render: () => (
       <Column>
@@ -298,6 +304,7 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'Select',
+    components: ['Select'],
     group: SpecimenGroup.Inputs,
     render: () => (
       <Column>
@@ -315,11 +322,13 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'ColorInput',
+    components: ['ColorInput', 'ColorPairInput'],
     group: SpecimenGroup.Inputs,
     render: () => <ColorSpecimen />,
   },
   {
     name: 'Checkbox',
+    components: ['Checkbox'],
     group: SpecimenGroup.Choices,
     render: () => (
       <Row>
@@ -331,6 +340,7 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'Switch',
+    components: ['Switch'],
     group: SpecimenGroup.Choices,
     render: () => (
       <Row>
@@ -342,6 +352,7 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'RadioGroup',
+    components: ['RadioGroup', 'RadioGroupItem'],
     group: SpecimenGroup.Choices,
     render: () => (
       <RadioGroup defaultValue="quarter">
@@ -353,11 +364,13 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'Rating',
+    components: ['Rating'],
     group: SpecimenGroup.Choices,
     render: () => <RatingSpecimen />,
   },
   {
     name: 'ChoicePills',
+    components: ['ToggleGroup', 'ToggleGroupItem'],
     group: SpecimenGroup.Choices,
     render: () => (
       <div className="flex flex-col gap-3">
@@ -376,16 +389,19 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'Pager',
+    components: ['Pagination'],
     group: SpecimenGroup.Actions,
     render: () => <PagerSpecimen />,
   },
   {
     name: 'Dialog',
+    components: ['Dialog', 'DialogTrigger', 'DialogContent', 'DialogHeader', 'DialogTitle', 'DialogDescription', 'DialogFooter', 'DialogClose'],
     group: SpecimenGroup.Overlays,
     render: () => <DialogSpecimen />,
   },
   {
     name: 'Avatar',
+    components: ['Avatar'],
     group: SpecimenGroup.Widgets,
     render: () => (
       <Row>
@@ -397,6 +413,7 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'Item',
+    components: ['Item'],
     group: SpecimenGroup.Widgets,
     render: () => (
       <Column>
@@ -416,6 +433,7 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'Empty',
+    components: ['Empty'],
     group: SpecimenGroup.Widgets,
     render: () => (
       <Empty
@@ -426,6 +444,7 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'Kbd',
+    components: ['Kbd'],
     group: SpecimenGroup.Widgets,
     render: () => (
       <Row>
@@ -437,6 +456,7 @@ export const CONTROL_SPECIMENS: Specimen[] = [
   },
   {
     name: 'Loading',
+    components: ['Spinner', 'Skeleton'],
     group: SpecimenGroup.Widgets,
     render: () => (
       <Row>

@@ -14,6 +14,7 @@ export {
 } from './data-grid'
 export { FilterBar } from './filter-bar'
 export { Agenda, type AgendaEvent, type AgendaProps, AgendaTone, eventTime } from './agenda'
+export { Kanban, type KanbanColumn, type KanbanProps } from './kanban'
 export {
   applyFilters,
   describeFilter,

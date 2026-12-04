@@ -34,18 +34,20 @@
 
 /* ──────────────────────────────────────
    Generative UI arriving. While a model writes a view, every node sits in a
-   slot (.genui-slot, genui-view.tsx) that first holds a skeleton. What lands
-   comes into focus in place, over the skeleton as it fades out: opacity and a
-   small blur, nothing that travels, so a page of nodes landing does not
-   stutter. The slot eases what follows it in JS when the two differ in
-   height. A node that waited behind a data skeleton (.genui-arrive) arrives
-   the same way. Rows of a table or a list that land while live fade one by
-   one.
+   slot (.genui-slot, genui-view.tsx) that first holds a skeleton. A node being
+   written is drawn as itself from its first frame, part drawn, and fills in
+   as it is written; when it lands, its headline numbers count up (arrive.ts)
+   and nothing else moves. One that lands whole in a single frame comes into
+   focus in place over its skeleton as it fades out: opacity and a small blur,
+   nothing that travels. A slot that gets shorter eases what follows it in JS.
+   A node that waited for its data (.genui-arrive) has its content arrive:
+   numbers count up and its text comes in piece by piece (arrive.ts). Rows of
+   a table or a list that land while live fade one by one.
    ────────────────────────────────────── */
 @keyframes t-genui-focus {
   from {
     opacity: 0;
-    filter: blur(var(--blur-medium));
+    filter: blur(var(--td-appear-blur, var(--blur-small)));
   }
 }
 @keyframes t-genui-fade {
@@ -76,9 +78,11 @@
   pointer-events: none;
   animation: t-genui-leave var(--duration-fast) ease both !important;
 }
-.genui-slot[data-ready] > *,
-.genui-arrive {
-  animation: t-genui-focus var(--duration-medium) var(--ease-smooth-out) both;
+.genui-slot > .td-ghost {
+  animation: t-genui-fade var(--td-appear-duration, var(--duration-slow)) var(--ease-smooth-out) both;
+}
+.genui-slot[data-ready]:not([data-filled]) > * {
+  animation: t-genui-focus var(--td-appear-duration, var(--duration-slow)) var(--ease-smooth-out) both;
 }
 .genui-arrive {
   display: grid;
@@ -90,6 +94,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .genui-slot[data-ready] > *,
+  .genui-slot > .td-ghost,
   .genui-arrive,
   .genui-root[data-live] .td-data-table tbody tr,
   .genui-root[data-live] li {
@@ -123,6 +128,10 @@
   --pg-accent-ink: var(--td-bg);
   --pg-danger: var(--td-danger);
   --pg-success: var(--td-success);
+  /* The one colour the chrome does not take from the theme: the frame
+     around another theme's view (the introduction), white or black so it
+     reads as a device, not as part of either theme. */
+  --pg-frame: white;
   --pg-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px -4px rgb(0 0 0 / 0.08);
   --pg-pop-shadow: 0 0 0 1px var(--pg-line), 0 8px 28px -6px rgb(0 0 0 / 0.2);
   background: var(--pg-canvas);
@@ -130,6 +139,7 @@
   font-family: var(--pg-font);
 }
 [data-pg-app][data-dark="true"] {
+  --pg-frame: black;
   --pg-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   --pg-pop-shadow: 0 0 0 1px var(--pg-line), 0 8px 28px -6px rgb(0 0 0 / 0.6);
 }
@@ -215,6 +225,126 @@ body {
   overflow: hidden;
   border-radius: calc(var(--td-corner) + 0.5rem);
 }
+/* A block inside a tile, its corner following the tile's at 0.5rem in. */
+.pg-tile-inner {
+  border-radius: var(--td-corner);
+}
+
+/* The introduction's demos. One edge position, --pg-wipe, is animated on a
+   demo and read by its layers: what is drawn stands ahead of the edge, its
+   other form behind it. */
+@property --pg-wipe {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: -30%;
+}
+@keyframes pg-wipe-loop {
+  0%,
+  26% {
+    --pg-wipe: -30%;
+  }
+  50%,
+  76% {
+    --pg-wipe: 130%;
+  }
+  100% {
+    --pg-wipe: -30%;
+  }
+}
+@keyframes pg-wipe-once {
+  from {
+    --pg-wipe: -30%;
+  }
+  to {
+    --pg-wipe: 130%;
+  }
+}
+.pg-wipe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  animation: pg-wipe-loop 10s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.pg-wipe > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.pg-wipe-drawn {
+  mask-image: linear-gradient(100deg, transparent calc(var(--pg-wipe) - 10%), currentColor calc(var(--pg-wipe) + 10%));
+}
+.pg-wipe-text {
+  mask-image: linear-gradient(100deg, currentColor calc(var(--pg-wipe) - 10%), transparent calc(var(--pg-wipe) + 10%));
+}
+/* A neutral frame around a view in another theme. */
+.pg-device {
+  overflow: hidden;
+  border: 1.25rem solid var(--pg-frame);
+  border-radius: calc(var(--td-corner) + 1.25rem);
+  background: var(--pg-frame);
+  box-shadow: var(--pg-shadow);
+}
+.pg-device > * {
+  border-radius: var(--td-corner);
+}
+/* A theme laid over the one before it: the new one sweeps in once, its edge
+   tight, since two themes set the same text in different faces. */
+.pg-themed {
+  grid-area: 1 / 1;
+  min-width: 0;
+  background: var(--td-bg);
+  color: var(--td-text);
+  font-family: var(--td-body-font);
+}
+.pg-themed-in {
+  --pg-wipe: 130%;
+  mask-image: linear-gradient(100deg, currentColor calc(var(--pg-wipe) - 2%), transparent calc(var(--pg-wipe) + 2%));
+  animation: pg-wipe-once 1100ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+/* The gallery's columns passing, each twice as long as its content. */
+@keyframes pg-drift {
+  to {
+    transform: translateY(-50%);
+  }
+}
+.pg-drift {
+  animation: pg-drift var(--pg-drift-s, 80s) linear infinite;
+  will-change: transform;
+}
+.pg-drift-back {
+  animation-direction: reverse;
+}
+[data-idle].pg-wipe,
+[data-idle] .pg-drift {
+  animation-play-state: paused;
+}
+/* Text that is written upward out of sight. */
+.pg-fade-top {
+  mask-image: linear-gradient(to bottom, transparent, currentColor 3rem);
+}
+.pg-fade-bottom {
+  mask-image: linear-gradient(to top, transparent, currentColor 3rem);
+}
+@keyframes pg-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.pg-caret {
+  display: inline-block;
+  width: 0.45em;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--pg-ink);
+  animation: pg-blink 1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-wipe,
+  .pg-themed-in,
+  .pg-drift,
+  .pg-caret {
+    animation: none;
+  }
+}
 
 /* The component index, behind its button: it opens sideways, pushing the
    gallery over, and its rows fade in a moment after the room is there. */
@@ -265,64 +395,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .pg-editor {
     transition: none;
-  }
-}
-
-/* The kanban board's cards (preview/kanban.tsx). A card answers the pointer
-   before it is moved; the copy in the hand lifts as it leaves the board and
-   lies back down as it settles; a card added by hand arrives from below. */
-.pg-card {
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
-  transition:
-    box-shadow var(--duration-quick) var(--ease-out),
-    scale var(--duration-quick) var(--ease-out);
-}
-.pg-card:hover {
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
-}
-.pg-card:active {
-  scale: 0.985;
-}
-@keyframes pg-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-.pg-card-in {
-  animation: pg-card-in var(--duration-fast) var(--ease-smooth-out) both;
-}
-@keyframes pg-card-lift {
-  from {
-    scale: 1;
-    rotate: 0deg;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
-  }
-}
-.pg-card-lift {
-  scale: 1.02;
-  rotate: 0.6deg;
-  box-shadow: 0 4px 20px rgb(0 0 0 / 0.14);
-  cursor: grabbing;
-  animation: pg-card-lift 180ms var(--ease-smooth-out);
-  transition:
-    scale 260ms var(--ease-smooth-out),
-    rotate 260ms var(--ease-smooth-out),
-    box-shadow 260ms var(--ease-smooth-out);
-}
-.pg-card-ghost[data-settling] > .pg-card-lift {
-  scale: 1;
-  rotate: 0deg;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
-}
-@media (prefers-reduced-motion: reduce) {
-  .pg-card,
-  .pg-card-lift {
-    transition: none;
-  }
-  .pg-card-in,
-  .pg-card-lift {
-    animation: none;
   }
 }
 

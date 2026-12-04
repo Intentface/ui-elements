@@ -1,7 +1,6 @@
 import * as React from 'react'
 import {
   ArrowSquareOut,
-  Columns,
   DeviceMobile,
   DeviceTablet,
   Monitor,
@@ -15,45 +14,29 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/view'
 import { cn } from '@/lib/utils'
 import { EditorPanel } from './editor/editor-panel'
 import { readShareHash } from './lib/export'
+import { AppTab, Section, Tab, useRoute } from './lib/route'
 import { AppUi } from './preview/app-ui'
 import { Chat } from './preview/chat'
 import { ComponentList } from './preview/component-list'
 import { Compose } from './preview/compose'
 import { Dashboard } from './preview/dashboard'
-import { ForAi } from './preview/for-ai'
+import { HowToUse } from './preview/how-to-use'
+import { Introduction } from './preview/introduction'
 import { type PreviewMode, ScrollRootContext } from './preview/surface'
 import { SCOPE_ATTR } from './theme-styles'
 import { playground } from './state/theme-store'
 import { ThemeStyles } from './theme-styles'
-import { Button, Segmented } from './ui/controls'
+import { Button, Segmented, SelectField } from './ui/controls'
 import { IntentfaceUIMark } from './ui/intentface-ui-mark'
 
-/**
- * What the library draws: views a model composes, the chat around them, and
- * the interactive widgets an app is built from.
- */
-const Section = {
-  GenUi: 'genui',
-  Chat: 'chat',
-  App: 'app',
-} as const
-type Section = (typeof Section)[keyof typeof Section]
-
-/** The pages of the Generative UI section. */
-const Tab = {
-  Components: 'components',
-  Sample: 'sample',
-  Compose: 'compose',
-  Ai: 'ai',
-} as const
-type Tab = (typeof Tab)[keyof typeof Tab]
-
-/** The pages of the App UI section. */
-const AppTab = {
-  Components: 'components',
-  Screens: 'screens',
-} as const
-type AppTab = (typeof AppTab)[keyof typeof AppTab]
+/** The sections, in the order the navigation lists them. */
+const SECTIONS: readonly { value: Section; label: string }[] = [
+  { value: Section.Intro, label: 'Introduction' },
+  { value: Section.GenUi, label: 'Generative UI' },
+  { value: Section.Chat, label: 'Chat UI' },
+  { value: Section.App, label: 'App UI' },
+  { value: Section.Guide, label: 'How to use' },
+]
 
 const WIDTHS = { fluid: null, tablet: 768, phone: 390 } as const
 type Width = keyof typeof WIDTHS
@@ -142,19 +125,6 @@ function savedEditorWidth(): string {
   }
 }
 
-/** The system's light or dark preference, live. */
-function useSystemDark(): boolean {
-  return React.useSyncExternalStore(
-    (onChange) => {
-      const query = window.matchMedia('(prefers-color-scheme: dark)')
-      query.addEventListener('change', onChange)
-      return () => query.removeEventListener('change', onChange)
-    },
-    () => window.matchMedia('(prefers-color-scheme: dark)').matches,
-    () => false,
-  )
-}
-
 function useShortcuts() {
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -187,24 +157,16 @@ function useShareLink() {
 }
 
 export function App() {
-  const [section, setSection] = usePersistentState<Section>(
-    'pg.section',
-    Section.GenUi,
-    Object.values(Section),
-  )
-  const [tab, setTab] = usePersistentState<Tab>('pg.tab', Tab.Components, Object.values(Tab))
-  const [appTab, setAppTab] = usePersistentState<AppTab>(
-    'pg.appTab',
-    AppTab.Components,
-    Object.values(AppTab),
-  )
+  // The address bar says where the playground is, so any place can be linked.
+  const [{ section, tab, appTab }, go] = useRoute()
+  const setSection = (next: Section) => go({ section: next })
+  const setTab = (next: Tab) => go({ tab: next })
+  const setAppTab = (next: AppTab) => go({ appTab: next })
+  // The front page and the guide are read, not themed: the editor waits.
+  const reading = section === Section.Intro || section === Section.Guide
   const chat = section === Section.Chat
   const genUi = section === Section.GenUi
-  const [mode, setMode] = usePersistentState<PreviewMode>('pg.mode', 'light', [
-    'light',
-    'dark',
-    'split',
-  ])
+  const [mode, setMode] = usePersistentState<PreviewMode>('pg.mode', 'light', ['light', 'dark'])
   const [width, setWidth] = usePersistentState<Width>('pg.width', 'fluid', [
     'fluid',
     'tablet',
@@ -212,8 +174,9 @@ export function App() {
   ])
   const [logoRun, setLogoRun] = React.useState(0)
   const [editor, setEditor] = usePersistentState<'open' | 'closed'>('pg.editor', 'open', ['open', 'closed'])
-  const editorOpen = editor === 'open'
-  const [index, setIndex] = usePersistentState<'open' | 'closed'>('pg.index', 'closed', ['open', 'closed'])
+  const editorOpen = editor === 'open' && !reading
+  // The component index starts closed on every visit: the gallery first.
+  const [index, setIndex] = React.useState<'open' | 'closed'>('closed')
   const indexOpen = index === 'open'
   // The two panels fold from the two ends of the row under the header.
   const indexToggle = (
@@ -245,10 +208,8 @@ export function App() {
   useShareLink()
 
   const maxWidth = WIDTHS[width]
-  const systemDark = useSystemDark()
-  // The chrome wears the theme too, in the mode being previewed; side by
-  // side, it follows the system.
-  const chromeMode = mode === 'split' ? (systemDark ? 'dark' : 'light') : mode
+  // The chrome wears the theme too, in the mode being previewed.
+  const chromeMode = mode
 
   return (
     <UploadResolverProvider resolve={resolveUpload}>
@@ -260,7 +221,7 @@ export function App() {
         data-dark={chromeMode === 'dark' ? 'true' : undefined}
         className="flex h-full min-h-0 flex-col lg:flex-row"
       >
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <main className="@container/main flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="flex h-12 shrink-0 items-center gap-3 border-b border-pg-line bg-pg-panel px-3">
             <a
               href="https://ui.intentface.com"
@@ -272,55 +233,63 @@ export function App() {
               onPointerEnter={() => setLogoRun((n) => n + 1)}
             >
               <IntentfaceUIMark key={logoRun} state="draw" size={22} speed={1.5} label="" />
-              <span className="hidden text-sm font-semibold sm:block">UI Elements</span>
+              <span className="hidden text-sm font-semibold @min-[920px]/main:block">UI Elements</span>
             </a>
-            <Tabs
+            {/* The wrapper hides them: the widget's own display outranks a utility. */}
+            <div className="hidden min-w-0 @min-[700px]/main:block">
+              <Tabs
+                value={section}
+                onValueChange={(v) => setSection(v as Section)}
+                className="pg-tabs min-w-0"
+              >
+                <TabsList aria-label="Sections">
+                  {SECTIONS.map(({ value, label }) => (
+                    <TabsTrigger key={value} value={value}>
+                      {label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            </div>
+            {/* Five tabs do not fit a narrow bar: there the sections are a menu. */}
+            <SelectField<Section>
+              label="Section"
+              className="w-40 min-w-0 @min-[700px]/main:hidden"
               value={section}
-              onValueChange={(v) => setSection(v as Section)}
-              className="pg-tabs min-w-0"
-            >
-              <TabsList>
-                <TabsTrigger value={Section.GenUi}>Generative UI</TabsTrigger>
-                <TabsTrigger value={Section.Chat}>Chat UI</TabsTrigger>
-                <TabsTrigger value={Section.App}>App UI</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            <div className="ml-auto flex items-center gap-3">
-            {(!genUi || tab !== Tab.Ai) && (
-              <>
-                <Segmented<Width>
-                  label="Preview width"
-                  value={width}
-                  onChange={setWidth}
-                  className="hidden md:inline-flex"
-                  options={[
-                    { value: 'fluid', label: <Monitor size={14} />, title: 'Fluid' },
-                    { value: 'tablet', label: <DeviceTablet size={14} />, title: 'Tablet · 768px' },
-                    { value: 'phone', label: <DeviceMobile size={14} />, title: 'Phone · 390px' },
-                  ]}
-                />
-                <Segmented<PreviewMode>
-                  label="Preview mode"
-                  value={mode}
-                  onChange={setMode}
-                  options={[
-                    { value: 'light', label: <Sun size={14} />, title: 'Light' },
-                    { value: 'dark', label: <Moon size={14} />, title: 'Dark' },
-                    { value: 'split', label: <Columns size={14} />, title: 'Light and dark side by side' },
-                  ]}
-                />
-              </>
-            )}
+              options={SECTIONS}
+              onChange={setSection}
+            />
+            <div className="ml-auto flex shrink-0 items-center gap-3 pl-3">
+            <Segmented<Width>
+              label="Preview width"
+              value={width}
+              onChange={setWidth}
+              className={cn('hidden', !reading && '@min-[820px]/main:inline-flex')}
+              options={[
+                { value: 'fluid', label: <Monitor size={14} />, title: 'Fluid' },
+                { value: 'tablet', label: <DeviceTablet size={14} />, title: 'Tablet · 768px' },
+                { value: 'phone', label: <DeviceMobile size={14} />, title: 'Phone · 390px' },
+              ]}
+            />
+            <Segmented<PreviewMode>
+              label="Preview mode"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: 'light', label: <Sun size={14} />, title: 'Light' },
+                { value: 'dark', label: <Moon size={14} />, title: 'Dark' },
+              ]}
+            />
             <a
               href="https://ui.intentface.com"
               target="_blank"
               rel="noreferrer"
-              className="hidden h-7 items-center gap-1 rounded-md px-2 text-xs text-pg-ink-3 hover:bg-pg-hover hover:text-pg-ink xl:flex"
+              className="hidden h-7 items-center gap-1 rounded-md px-2 text-xs text-pg-ink-3 hover:bg-pg-hover hover:text-pg-ink @min-[1060px]/main:flex"
             >
               @intentface/ui
               <ArrowSquareOut size={12} />
             </a>
-            {editorToggle}
+            {!reading && editorToggle}
             </div>
           </header>
           {genUi && (
@@ -334,7 +303,6 @@ export function App() {
                   <TabsTrigger value={Tab.Components}>Components</TabsTrigger>
                   <TabsTrigger value={Tab.Sample}>Sample view</TabsTrigger>
                   <TabsTrigger value={Tab.Compose}>Compose</TabsTrigger>
-                  <TabsTrigger value={Tab.Ai}>For AI</TabsTrigger>
                 </TabsList>
               </Tabs>
             </nav>
@@ -373,7 +341,10 @@ export function App() {
               )}
               {genUi && tab === Tab.Sample && <Dashboard mode={mode} width={maxWidth} />}
               {genUi && tab === Tab.Compose && <Compose mode={mode} width={maxWidth} />}
-              {genUi && tab === Tab.Ai && <ForAi />}
+              {section === Section.Intro && (
+                <Introduction mode={chromeMode} onOpenPlayground={() => setSection(Section.GenUi)} />
+              )}
+              {section === Section.Guide && <HowToUse />}
             </div>
           </ScrollRootContext.Provider>
         </main>

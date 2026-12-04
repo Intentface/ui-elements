@@ -105,8 +105,9 @@ export function Compose({ mode, width }: { mode: PreviewMode; width: number | nu
   const stream = useStreamedSpec(lastGood)
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 @4xl:grid-cols-[minmax(320px,2fr)_3fr]">
-      <div className="flex min-h-0 flex-col border-b border-pg-line bg-pg-panel @4xl:border-r @4xl:border-b-0">
+    <div className="pg-scroll h-full min-h-0 overflow-y-auto @4xl:grid @4xl:grid-cols-[minmax(320px,2fr)_3fr] @4xl:overflow-hidden">
+      {/* Narrow: a short editor over the view, the page scrolling. Wide: two panes. */}
+      <div className="flex h-72 min-h-0 flex-col border-b @4xl:h-auto border-pg-line bg-pg-panel @4xl:border-r @4xl:border-b-0">
         <div className="flex h-11 shrink-0 items-center gap-2 border-b border-pg-line px-3">
           <SelectField
             label="Template"
@@ -140,7 +141,7 @@ export function Compose({ mode, width }: { mode: PreviewMode; width: number | nu
             setText(next)
             requestAnimationFrame(() => el.setSelectionRange(start + 2, start + 2))
           }}
-          className="pg-scroll min-h-64 flex-1 resize-none bg-transparent p-4 font-pg-mono text-2xs leading-relaxed text-pg-ink outline-none"
+          className="pg-scroll min-h-0 flex-1 resize-none bg-transparent p-4 font-pg-mono text-2xs leading-relaxed text-pg-ink outline-none"
         />
         <div
           className={cn(
@@ -173,10 +174,10 @@ export function Compose({ mode, width }: { mode: PreviewMode; width: number | nu
           )}
         </div>
       </div>
-      <div className="pg-scroll min-h-0 overflow-y-auto p-6">
+      <div className="pg-scroll p-3 @4xl:min-h-0 @4xl:overflow-y-auto @4xl:p-6">
         <div className="mx-auto" style={{ maxWidth: width ?? undefined }}>
           <div ref={stream.stage} className="pg-frame grid grid-cols-[minmax(0,1fr)]">
-            <Surfaces mode={mode} surfaceClassName="@container p-6">
+            <Surfaces mode={mode} surfaceClassName="@container p-4 @4xl:p-6">
               {() => (
                 <GenUiView
                   key={stream.key}

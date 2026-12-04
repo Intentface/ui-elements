@@ -2,13 +2,20 @@ import * as React from 'react'
 import { parsePartialJson } from '../lib/partial-json'
 
 /**
- * How fast the replay writes, in characters a second: a fast model, about
- * 400 tokens a second, so a whole dashboard lands in a few seconds and every
- * stage of it is still visible.
+ * How fast a replay writes, in characters a second, by default: a fast
+ * model, about 400 tokens a second, so a whole dashboard lands in a few
+ * seconds and every stage of it is still visible.
  */
 const CHARS_PER_SECOND = 1600
 /** The replay never runs longer than this, however big the view. */
 const MAX_MS = 6000
+
+interface Pace {
+  /** Characters written a second. */
+  charsPerSecond?: number
+  /** The least time a replay takes, so a small view is seen being written. */
+  minMs?: number
+}
 
 /**
  * Plays a spec the way a model's tool call arrives: its JSON text written a
@@ -21,7 +28,10 @@ const MAX_MS = 6000
  * nothing, and the stage keeps the height the view had until it is whole
  * again, so the page around it (and its scrollbar) stands still meanwhile.
  */
-export function useStreamedSpec(spec: unknown) {
+export function useStreamedSpec(
+  spec: unknown,
+  { charsPerSecond = CHARS_PER_SECOND, minMs = 0 }: Pace = {},
+) {
   const text = React.useMemo(() => JSON.stringify(spec), [spec])
   const [frame, setFrame] = React.useState<{ run: number; value: unknown } | null>(null)
   // The last run's number outlives the run, so the view that played keeps
@@ -46,7 +56,8 @@ export function useStreamedSpec(spec: unknown) {
     hold(true)
     const run = lastRun + 1
     setLastRun(run)
-    const rate = Math.max(CHARS_PER_SECOND, text.length / (MAX_MS / 1000))
+    const ms = Math.min(MAX_MS, Math.max(minMs, (text.length / charsPerSecond) * 1000))
+    const rate = text.length / (ms / 1000)
     const start = performance.now()
     setFrame({ run, value: undefined })
     const tick = (now: number) => {

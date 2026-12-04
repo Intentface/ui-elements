@@ -13,8 +13,6 @@ export const SAMPLE_ELEMENTS: Elements = {
       props: {
         title: 'Quarterly pipeline',
         subtitle: 'Sales, Q4 2026. Owner Sam Rivera',
-        status: 'Forecast locked',
-        statusTone: 'success',
       },
     },
     summary: {
@@ -393,8 +391,6 @@ const ACCOUNT = compose({
     props: {
       title: 'Northwind renewal',
       subtitle: 'Team plan, renews 1 December',
-      status: 'At risk',
-      statusTone: 'warning',
     },
   },
   accountSummary: {

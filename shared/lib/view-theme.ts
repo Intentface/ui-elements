@@ -143,6 +143,10 @@ interface TdToken {
   darkScoped?: boolean
 }
 
+/** How much content moves as it arrives: 0 still, 1 by default, 2 lively. */
+const motionOf = (c: TdTokenContext) => Math.min(2, Math.max(0, c.shape.motion ?? 1))
+const round2 = (n: number) => Math.round(n * 100) / 100
+
 /**
  * The complete `--td-*` token table — the single source for the emitted CSS
  * variables (light + dark) and the validator's known-token set. Order is
@@ -312,6 +316,32 @@ export const TD_TOKENS: readonly TdToken[] = [
   {
     name: '--td-corner',
     derive: (c) => `${c.shape.cornerRadius}px`,
+  },
+
+  // ── Motion: content arriving ──
+  // One setting (`shape.motion`, 0 still to 2 lively, 1 by default) sets
+  // them all, on transitions.dev's scale: a reveal of 400ms that rises 8px
+  // out of a 2px blur, pieces 40ms apart. At 0 content only fades, quickly.
+  {
+    name: '--td-appear-duration',
+    derive: (c) => `${Math.round(160 + 240 * motionOf(c))}ms`,
+  },
+  {
+    name: '--td-appear-distance',
+    derive: (c) => `${round2(8 * motionOf(c))}px`,
+  },
+  {
+    name: '--td-appear-blur',
+    derive: (c) => `${round2(2 * motionOf(c))}px`,
+  },
+  {
+    name: '--td-appear-stagger',
+    derive: (c) => `${Math.round(40 * Math.min(1, motionOf(c)))}ms`,
+  },
+  // How long a number takes to count up to its value.
+  {
+    name: '--td-appear-count',
+    derive: (c) => `${Math.round(900 * Math.min(1.2, motionOf(c)))}ms`,
   },
   // 0 flat, 1 fully lit: how much edge and lighting the widgets draw.
   {
@@ -1148,7 +1178,11 @@ ${DARK} .td-card-hero { background: var(--td-surface, #18181b); }
    The bar takes the theme's corner: a pill under a round theme. The native
    range input lies over the whole bar; everything else only follows it.
    --td-slider-at (0 to 1) comes from the component; the inset keeps the mark
-   off the bar's rounded ends. */
+   off the bar's rounded ends.
+   The fill and the rail (which carries the mark) are both the bar's size and
+   move by translate alone, so a drag costs no layout. They ease to a click or
+   a key press, and follow a drag ([data-dragging]) one to one: an ease
+   restarted on every move leaves the mark trailing the pointer. */
 .td-slider {
   --td-slider-inset: 0.875rem; --td-slider-foot: 2.25rem;
   display: flex; flex-direction: column; gap: ${space(1.5)}; width: 100%;
@@ -1162,10 +1196,15 @@ ${DARK} .td-card-hero { background: var(--td-surface, #18181b); }
 }
 .td-slider-bar:has(:focus-visible) { ${FOCUS} }
 .td-slider-fill {
-  position: absolute; top: 0; bottom: 0; left: 0; width: var(--td-slider-pos);
+  position: absolute; inset: 0; translate: calc(var(--td-slider-pos) - 100%) 0;
   background: color-mix(in srgb, var(--td-text, #18181b) 7%, transparent);
-  transition: width ${SLIDE} ${SMOOTH};
+  transition: translate ${SLIDE} ${SMOOTH};
 }
+.td-slider-rail {
+  position: absolute; inset: 0; translate: var(--td-slider-pos) 0; pointer-events: none;
+  transition: translate ${SLIDE} ${SMOOTH};
+}
+.td-slider-bar[data-dragging] :is(.td-slider-fill, .td-slider-rail) { transition: none; }
 .td-slider-tick {
   position: absolute; top: 50%; width: 1px; height: 0.5rem; translate: -50% -50%; pointer-events: none;
   left: calc(var(--td-slider-inset) + (100% - 2 * var(--td-slider-inset)) * var(--td-slider-tick, 0));
@@ -1181,13 +1220,13 @@ ${DARK} .td-card-hero { background: var(--td-surface, #18181b); }
 .td-slider-label { left: calc(var(--td-slider-inset) + 0.5rem); color: var(--td-text-secondary, #3f3f46); }
 .td-slider-readout { right: calc(var(--td-slider-inset) + 0.5rem); color: var(--td-text, #18181b); font-variant-numeric: tabular-nums; }
 .td-slider-thumb {
-  position: absolute; top: 50%; left: var(--td-slider-pos); width: 3px; height: 0.875rem; translate: -50% -50%;
-  border-radius: 9999px; background: var(--td-text, #18181b); pointer-events: none;
+  position: absolute; top: 50%; left: 0; width: 3px; height: 0.875rem; translate: -50% -50%;
+  border-radius: 9999px; background: var(--td-text, #18181b);
   /* A ring of the bar's own colour cuts the mark out of the label it passes
      over, so "Corner" never reads as "C|orner". The bar sits on the page by
      default; a slider on a panel can set --td-slider-ground to that panel. */
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--td-text, #18181b) 8%, var(--td-slider-ground, var(--td-bg, #ffffff)));
-  transition: left ${SLIDE} ${SMOOTH}, scale ${FAST} ${SMOOTH};
+  transition: scale ${FAST} ${SMOOTH};
 }
 .td-slider-bar:hover .td-slider-thumb, .td-slider-bar:has(:active) .td-slider-thumb { scale: 1 1.25; }
 .td-slider[data-disabled] .td-slider-thumb { scale: 1; }
@@ -1200,15 +1239,15 @@ ${DARK} .td-card-hero { background: var(--td-surface, #18181b); }
   --td-slider-pos: calc(var(--td-slider-foot) + (100% - var(--td-slider-foot) - var(--td-slider-inset)) * var(--td-slider-at, 0));
   width: ${CONTROL_H}; height: 100%;
 }
-.td-slider[data-orientation="vertical"] .td-slider-fill { top: auto; right: 0; width: auto; height: var(--td-slider-pos); transition-property: height; }
+.td-slider[data-orientation="vertical"] .td-slider-fill { translate: 0 calc(100% - var(--td-slider-pos)); }
+.td-slider[data-orientation="vertical"] .td-slider-rail { translate: 0 calc(-1 * var(--td-slider-pos)); }
 .td-slider[data-orientation="vertical"] .td-slider-tick {
   top: auto; left: 50%; width: 0.5rem; height: 1px; translate: -50% 50%;
   bottom: calc(var(--td-slider-foot) + (100% - var(--td-slider-foot) - var(--td-slider-inset)) * var(--td-slider-tick, 0));
 }
 .td-slider[data-orientation="vertical"] .td-slider-tick[data-zero] { width: 0.75rem; }
 .td-slider[data-orientation="vertical"] .td-slider-thumb {
-  top: auto; left: 50%; bottom: var(--td-slider-pos); width: 0.875rem; height: 3px; translate: -50% 50%;
-  transition-property: bottom, scale;
+  top: auto; left: 50%; bottom: 0; width: 0.875rem; height: 3px; translate: -50% 50%;
 }
 .td-slider[data-orientation="vertical"] .td-slider-thumb[data-icon] {
   display: flex; width: auto; height: auto; border-radius: 0; background: none; color: var(--td-text, #18181b);
@@ -1219,7 +1258,8 @@ ${DARK} .td-card-hero { background: var(--td-surface, #18181b); }
 .td-slider[data-orientation="vertical"] .td-slider-input { writing-mode: vertical-lr; direction: rtl; cursor: ns-resize; }
 /* A changed character slides in from below; the value never blinks out, so it
    stays readable mid-drag. Only characters mounted after the first change
-   carry the class: a slider that has just been drawn is still. */
+   carry the class: a slider that has just been drawn is still. Mid-drag the
+   blur is dropped: it repaints every changed character on every frame. */
 .td-digits { display: inline-flex; align-items: baseline; }
 .td-digit { display: inline-block; }
 .td-digit-in { animation: td-digit-in 280ms cubic-bezier(0.34, 1.45, 0.64, 1) both; }
@@ -1227,6 +1267,8 @@ ${DARK} .td-card-hero { background: var(--td-surface, #18181b); }
   from { transform: translateY(5px); filter: blur(${BLUR}); }
   to { transform: none; filter: none; }
 }
+.td-slider-bar[data-dragging] .td-digit-in { animation-name: td-digit-rise; }
+@keyframes td-digit-rise { from { transform: translateY(5px); } to { transform: none; } }
 
 /* ── Select ── */
 /* The native select, for its keyboard, its menu and its place in a form, with
@@ -1428,6 +1470,10 @@ a.td-chip:focus-visible { ${FOCUS} }
 .td-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: ${space(3)}; }
 .td-panel-head > .td-panel-title { min-width: 0; }
 .td-panel-head > :not(.td-panel-title) { flex-shrink: 0; }
+/* A card's tabs on its title line, at the end; a narrow card puts them under it. */
+.td-panel-head:has(> .td-panel-tabs) { flex-wrap: wrap; align-items: center; }
+.td-panel-tabs { margin-left: auto; }
+.td-panel-tabs:empty { display: none; }
 .td-panel-foot { padding: 0 ${space(4)} ${space(4)}; font-size: var(--td-small, 0.8rem); line-height: 1.4; color: var(--td-text-secondary, #3f3f46); }
 /* A card with only a head and a foot: the foot keeps its distance. */
 .td-panel > .td-card-header + .td-panel-foot { padding-top: ${space(3)}; }
@@ -1458,10 +1504,10 @@ a.td-chip:focus-visible { ${FOCUS} }
 .td-view-prose { font-family: var(--td-body-font, sans-serif); font-size: var(--td-body, 1rem); line-height: 1.55; color: var(--td-text, #18181b); }
 .td-view-prose li { margin: ${space(0.5)} 0; }
 
-/* ── Rating ── stars filled to the score. Each star is two: a faint one, and
-   the filled one over it cut to the fraction, so 4.4 fills most of a fifth.
-   Amber as ratings are everywhere, deepened toward the ink so the stars hold
-   on a light ground. */
+/* ── Rating ── marks (stars, hearts, circles) filled to the score. Each mark
+   is two: a faint one, and the filled one over it cut to the fraction, so 4.4
+   fills most of a fifth. The filled one is the theme's ink: no hue of its
+   own, so it holds on any surface and under any brand. */
 .td-rating { --td-star: 1.125rem; display: inline-flex; align-items: center; gap: ${space(0.5)}; vertical-align: middle; }
 .td-rating[data-size="sm"] { --td-star: 0.875rem; }
 .td-rating[data-size="lg"] { --td-star: 1.5rem; }
@@ -1469,7 +1515,7 @@ a.td-chip:focus-visible { ${FOCUS} }
 .td-rating-star svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .td-rating-empty { color: ${EDGE}; }
 .td-rating-full {
-  color: color-mix(in srgb, var(--td-warning, #f59e0b) 85%, var(--td-text, #18181b));
+  color: var(--td-text, #18181b);
   clip-path: inset(0 calc(100% - var(--td-star-fill, 0%)) 0 0);
 }
 .td-rating-full:dir(rtl) { clip-path: inset(0 0 0 calc(100% - var(--td-star-fill, 0%))); }
@@ -1722,7 +1768,9 @@ a.td-chip:focus-visible { ${FOCUS} }
 .td-page-header-title {
   flex: 1; min-width: 0; margin: 0; font-family: var(--td-heading-font, "Inter Variable", sans-serif);
   font-size: var(--td-h1, 1.953rem); font-weight: var(--td-heading-weight, 600);
-  line-height: 1.2; letter-spacing: -0.02em; color: var(--td-text, #18181b); overflow-wrap: anywhere;
+  line-height: 1.1; letter-spacing: -0.02em; color: var(--td-text, #18181b); overflow-wrap: anywhere;
+  /* Wrapped, it breaks into lines of a size, not a long one and a word. */
+  text-wrap: balance;
 }
 .td-page-header .td-preview-byline { font-size: var(--td-body, 1rem); line-height: 1.5; color: var(--td-text-secondary, #3f3f46); }
 
@@ -1954,33 +2002,68 @@ a.td-link:hover .td-link-arrow { color: var(--td-text, #18181b); }
    so a row has two sizes and the eye lands on what it is about. */
 .td-row-value { font-size: var(--td-body, 1rem); font-variant-numeric: tabular-nums; color: var(--td-text-secondary, #3f3f46); }
 
-/* ── Ghost ── a component drawn with stand-in data while its own loads, so
-   the placeholder is exactly the size of what is coming (genui/ghost.ts).
-   Its text is laid out and not painted; a round-ended bar sits where each
-   line of it is, measured from the laid-out text (genui/ghost-bars.tsx).
-   Colour drains to grey so a tinted badge or an accent fill reads as a
-   placeholder, and the lines, washes and frames stay: they are the structure
-   the reader recognises. */
-.td-ghost { position: relative; display: grid; min-width: 0; overflow: hidden; pointer-events: none; user-select: none; filter: grayscale(1); }
+/* ── Ghost ── a component drawn before it is whole: what a model has
+   written so far shows as itself, and stand-ins hold the place of what is
+   missing (genui/ghost.ts). A stand-in's text is laid out and not painted; a
+   round-ended bar sits where each line of it is, and a block where a chip of
+   it is, measured from the laid-out content (genui/ghost-bars.tsx). Drawn
+   whole (made-up content throughout), all of its text is masked and its
+   pictures and controls are blocks; its frames and washes stay, in the
+   theme's colours, the structure the reader recognises. */
+/* A number that counts as it arrives keeps its width while it counts. */
+[data-count] { font-variant-numeric: tabular-nums; }
+
+.td-ghost { position: relative; display: grid; min-width: 0; overflow: hidden; pointer-events: none; user-select: none; }
+/* A value that changes in place (view/count.tsx): a number counts, other
+   text leaves over the new as the new comes in, in the same place. Digits
+   keep one width, so a count does not shake what is beside it. */
+.td-count { position: relative; font-variant-numeric: tabular-nums; }
+.td-count-out { position: absolute; inset: 0; white-space: nowrap; pointer-events: none; }
 .td-ghost-content { display: grid; min-width: 0; }
-.td-ghost-content, .td-ghost-content * { color: transparent !important; caret-color: transparent !important; text-shadow: none !important; }
+.td-ghost[data-whole] .td-ghost-content, .td-ghost[data-whole] .td-ghost-content *, .td-ghost-content [data-ghost-text] { color: transparent !important; caret-color: transparent !important; text-shadow: none !important; }
 .td-ghost-content ::placeholder { color: transparent !important; }
-.td-ghost-content svg, .td-ghost-content img { opacity: 0.25; color: var(--td-text-muted, #a1a1aa) !important; }
+.td-ghost[data-whole] .td-ghost-content svg, .td-ghost[data-whole] .td-ghost-content img { opacity: 0.25; color: var(--td-text-muted) !important; }
+.td-ghost-content [data-ghost-drawing] { opacity: 0.25; color: var(--td-text-muted) !important; }
+.td-ghost-content [data-ghost-block] { visibility: hidden !important; }
 .td-ghost-content *, .td-ghost-content *::before, .td-ghost-content *::after { animation: none !important; transition: none !important; }
-.td-ghost-bars { position: absolute; inset: 0; pointer-events: none; animation: td-breathe 2.4s ease-in-out infinite; }
+/* ── Shimmer ── one highlight sweeps across every skeleton on the page, at
+   one slant and in one phase, as skullet's does: each mark's gradient is
+   fixed to the viewport, and its position is one animated property
+   (--td-shimmer) that every skeleton runs from the document's clock
+   (breatheTogether), so a page of them reads as one surface catching the
+   light, not many blinking. The highlight is lighter than the mark in both
+   modes. */
+@property --td-shimmer { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@keyframes td-shimmer { from { --td-shimmer: 100vw; } to { --td-shimmer: -100vw; } }
+.td-ghost-bars, .td-wait { --td-shimmer-high: color-mix(in srgb, var(--td-surface, #ffffff) 55%, transparent); animation: td-shimmer 2.2s linear infinite; }
+${DARK} .td-ghost-bars, ${DARK} .td-wait { --td-shimmer-high: color-mix(in srgb, var(--td-text, #fafafa) 7%, transparent); }
+.td-ghost-bars i, .td-wait i, .td-wait[data-shape="block"] {
+  background-image: linear-gradient(105deg, transparent 38%, var(--td-shimmer-high) 50%, transparent 62%);
+  background-size: 200vw 100%;
+  background-position: var(--td-shimmer) 0;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+.td-ghost-bars { position: absolute; inset: 0; pointer-events: none; }
 /* Round-ended at text size; a large number gets a softly rounded block. */
-.td-ghost-bars i { position: absolute; border-radius: ${R_MARK}; background: ${WASH_STRONG}; }
+.td-ghost-bars i { position: absolute; border-radius: ${R_MARK}; background-color: ${WASH_STRONG}; }
+/* A mark whose content has come: it fades as the content comes in under it. */
+@keyframes td-mark-leave { to { opacity: 0; } }
+.td-ghost-bars i[data-leaving] { animation: td-mark-leave var(--td-appear-duration, 400ms) ease-out both; }
 
 /* ── Waiting ── a placeholder in the shape of what is coming, so nothing
-   jumps when it lands. Each mark is a wash; the whole breathes. A mark that
+   jumps when it lands. Each mark is a wash, in the shimmer. A mark that
    stands for a line of text is as tall as that line (a bar centred in the
    line's own box, by its margin), so a skeleton of n lines is as tall as the
    n lines will be, in any theme's type size and spacing. */
-.td-wait { --td-wait-line: calc(var(--td-body, 1rem) * 1.5); display: flex; flex-direction: column; min-width: 0; overflow: hidden; animation: td-breathe 2.4s ease-in-out infinite; }
-.td-wait i { display: block; flex-shrink: 0; height: 0.625rem; margin: calc((var(--td-wait-line) - 0.625rem) / 2) 0; border-radius: 9999px; background: ${WASH_STRONG}; }
+.td-wait { --td-wait-line: calc(var(--td-body, 1rem) * 1.5); display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.td-wait i { display: block; flex-shrink: 0; height: 0.625rem; margin: calc((var(--td-wait-line) - 0.625rem) / 2) 0; border-radius: 9999px; background-color: ${WASH_STRONG}; }
 /* Its kind not known yet: at least a few lines tall, and as tall as the row
-   of a grid it stands in. */
-.td-wait[data-shape="block"] { min-height: 4rem; border-radius: var(--td-corner, 0); background: ${WASH_STRONG}; }
+   of a grid it stands in. Filled as a panel is, since what comes is most
+   often one: a card coming is the theme's card colour from the first frame. */
+.td-wait[data-shape="block"] { min-height: 4rem; border-radius: var(--td-corner, 0); background-color: ${PANEL_BG}; }
+/* A layout waiting before its children: room, drawn by nothing. */
+.td-wait[data-shape="space"] { min-height: 4rem; }
 /* The metric tile: its label, its number, its change. */
 .td-wait[data-shape="metric"] { --td-wait-line: calc(var(--td-body, 1rem) * 1.4); gap: ${space(1)}; padding: ${space(3.5)} ${space(4)}; border-radius: var(--td-corner, 0); background: ${WASH}; }
 .td-wait [data-big] { height: calc(var(--td-h1, 2rem) * 0.8); margin: calc(var(--td-h1, 2rem) * 0.15) 0; border-radius: min(var(--td-corner, 0px), 0.375rem); }
@@ -2329,9 +2412,10 @@ ${lit(['.td-slider-bar', '.td-toggle-group', '.td-progress', '.td-switch'], SUNK
 @media (prefers-reduced-motion: reduce) {
   .td-tabs-indicator, .td-toggle-indicator, .td-collapsible-panel, .td-disclosure-caret,
   .td-data-table-group-caret, .td-progress-fill,
-  .td-slider-fill, .td-slider-thumb, .td-panel-more-caret, .td-rating-full { transition: none; }
+  .td-slider-fill, .td-slider-rail, .td-slider-thumb, .td-panel-more-caret, .td-rating-full { transition: none; }
   .td-rating-star { scale: none !important; }
   .td-wait, .td-wait i, .td-ghost, .td-ghost-bars { animation: none !important; }
+  .td-ghost-bars i, .td-wait i, .td-wait[data-shape="block"] { background-image: none; }
   .td-digit-in, .td-checkbox[data-touched] path, .td-radio-group[data-touched] .td-radio-indicator { animation: none; }
   .td-btn, .td-toggle, .td-checkbox, .td-radio, .td-pagination-btn, .td-action, .td-calendar-today { scale: none !important; }
   .td-switch-thumb { transition: none; }
@@ -2505,7 +2589,21 @@ a.td-chat-pill:focus-visible { ${FOCUS} }
 .td-chat-steps-trigger:focus-visible { ${FOCUS} }
 .td-chat-steps-trigger > svg:last-child { flex-shrink: 0; color: var(--td-text-muted, #a1a1aa); transition: rotate ${FAST} ${SMOOTH}; }
 .td-chat-steps-trigger[data-open] > svg:last-child, .td-chat-steps-trigger[aria-expanded="true"] > svg:last-child { rotate: 180deg; }
-.td-chat-steps-panel { display: flex; flex-direction: column; gap: ${space(1)}; margin-top: ${space(2)}; }
+/* Opening and closing: the primitive publishes the panel's measured height as
+   --panel-height while it moves and releases it once open, so the height
+   tweens from a number and then follows content that grows inside. The room
+   above the rows is the first row's margin, so it folds away with them (a
+   panel's own padding would hold it open at nothing); the room at the sides
+   and below, taken back by the margin, keeps a row's focus ring in the clip. */
+.td-chat-steps-panel, .td-chat-reasoning [data-reasoning-content] {
+  box-sizing: border-box; height: var(--panel-height); overflow: hidden;
+  transition: height ${FAST} ${SMOOTH}, opacity ${FAST} ease-out;
+}
+.td-chat-steps-panel[data-starting-style], .td-chat-steps-panel[data-ending-style],
+.td-chat-reasoning [data-reasoning-content][data-starting-style], .td-chat-reasoning [data-reasoning-content][data-ending-style] { height: 0; opacity: 0; }
+.td-chat-steps-panel { display: flex; flex-direction: column; gap: ${space(1)}; padding: 0 4px; margin: 0 -4px -4px; }
+.td-chat-steps-panel > :first-child { margin-top: ${space(2)}; }
+.td-chat-steps-panel > :last-child { margin-bottom: 4px; }
 [data-nested] > .td-chat-steps-panel, [data-nested] .td-chat-steps-panel[data-nested-panel] { margin-left: ${space(2)}; padding-left: ${space(4)}; border-left: 1px solid ${LINE}; }
 .td-chat-step-row { display: flex; align-items: center; gap: ${space(2)}; padding: ${space(0.5)} 0; font-size: var(--td-small, 0.8rem); color: var(--td-text-secondary, #3f3f46); }
 .td-chat-step-icon { position: relative; display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 1rem; height: 1rem; }
@@ -2559,7 +2657,15 @@ ${DARK} .td-chat-composer-box:focus-within { box-shadow: 0 0 0 1px ${EDGE_STRONG
 .td-chat-composer-actions[data-align="end"] { justify-content: flex-end; gap: ${space(2)}; }
 .td-chat-composer-tools { display: flex; align-items: center; gap: ${space(1)}; min-width: 0; }
 .td-chat-tool.td-btn { gap: ${space(1.5)}; border-radius: 9999px; color: var(--td-text-secondary, #3f3f46); }
-.td-chat-tool.td-btn[aria-pressed="true"] { color: var(--td-text, #18181b); background: ${WASH_STRONG}; }
+/* A tool that is on is a pill of its own, there only while it is on, so its
+   dot never widens a button that was already standing. Pointed at, its icon
+   gives way to the cross that turns it off. */
+.td-chat-tool.td-btn:has(> .td-chat-tool-dot) { color: var(--td-text, #18181b); }
+.td-chat-tool-icon { position: relative; display: flex; flex-shrink: 0; }
+.td-chat-tool-icon > svg { transition: opacity ${QUICK} ease-out; }
+.td-chat-tool-icon > [data-off] { position: absolute; inset: 0; opacity: 0; }
+.td-chat-tool:is(:hover, :focus-visible) .td-chat-tool-icon > [data-off] { opacity: 1; }
+.td-chat-tool:is(:hover, :focus-visible) .td-chat-tool-icon > :not([data-off]) { opacity: 0; }
 .td-chat-tool-dot { width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: var(--td-accent, #2563eb); box-shadow: 0 0 0 2px color-mix(in srgb, var(--td-accent, #2563eb) 18%, transparent); }
 .td-chat-send.td-btn { width: calc(${CONTROL_H} - 0.125rem); height: calc(${CONTROL_H} - 0.125rem); border-radius: 9999px; }
 .td-chat-send > span { display: flex; animation: td-chat-pop ${QUICK} ease-out both; }
@@ -2621,6 +2727,7 @@ ${DARK} .td-chat-composer-box:focus-within { box-shadow: 0 0 0 1px ${EDGE_STRONG
   .td-chat-roll > span { animation-name: td-fade-in; }
   .td-chat-shimmer { animation: none; color: inherit; background: none; }
   .td-chat-panel { transition: opacity ${QUICK} ease-out; translate: none !important; }
+  .td-chat-steps-panel, .td-chat-reasoning [data-reasoning-content] { transition: none; }
 }
 
 /* ── Floating surfaces ── a menu, a combobox list, a popover, a tab's
@@ -2965,6 +3072,73 @@ button.td-agenda-event:focus-visible { ${FOCUS} }
 /* What opens beside a pressed event holds a card that is its whole content. */
 .td-agenda-detail.td-popover-content { width: 20rem; max-width: var(--available-width, 20rem); padding: 0; overflow: hidden; }
 
+/* ── Kanban ── columns of cards moved by the pointer (src/components/app/kanban.tsx).
+   A column is a wash a step off its ground; a card is a raised face a step
+   off its column, the surface in light and a lighter wash in dark, with an
+   edge that holds at depth 0. Depth lights a card as it does any raised
+   thing, by its top edge and a small drop; a card is too tall for the
+   control's face, which reads as a gradient over that height. Corners are
+   concentric, as the levels are: a column's is the corner of what holds the
+   board less the board's padding, a card's the column's less the list's,
+   and neither is under half the outer one. The card in the hand lifts as it
+   leaves the board and lies back down as it settles. */
+.td-kanban, .td-kanban-lifted {
+  --td-kanban-ground: var(--td-bg, #fff);
+  --td-kanban-card: var(--td-surface, #fff);
+  --td-kanban-outer: var(--td-corner, 0px);
+  --td-kanban-column-r: max(calc(var(--td-kanban-outer) - ${space(2.5)}), calc(var(--td-kanban-outer) * 0.5));
+  --td-kanban-r: max(calc(var(--td-kanban-column-r) - ${space(1.5)}), calc(var(--td-kanban-outer) * 0.5));
+  font-family: var(--td-body-font, sans-serif); font-size: var(--td-small, 0.875rem); line-height: 1.4; color: var(--td-text, #18181b);
+}
+.td-card .td-kanban { --td-kanban-ground: ${PANEL_BG}; }
+.td-shell-page .td-kanban { --td-kanban-outer: ${R_FLOAT}; }
+${DARK} :is(.td-kanban, .td-kanban-lifted) { --td-kanban-card: color-mix(in srgb, var(--td-text, #fafafa) 10%, var(--td-kanban-ground)); }
+.td-kanban { display: flex; gap: ${space(2.5)}; min-height: 0; padding: ${space(2.5)}; overflow-x: auto; }
+.td-kanban-column {
+  display: flex; flex-direction: column; flex-shrink: 0; width: 16rem; min-height: 0;
+  border-radius: var(--td-kanban-column-r); background: color-mix(in srgb, var(--td-text, #18181b) 4%, var(--td-kanban-ground));
+  transition: background ${FAST} ease-out;
+}
+.td-kanban-column[data-target] { background: color-mix(in srgb, var(--td-text, #18181b) 7%, var(--td-kanban-ground)); }
+.td-kanban-head { display: flex; flex-shrink: 0; align-items: center; gap: ${space(2)}; height: 2.5rem; padding: 0 ${space(1.5)} 0 ${space(3)}; }
+.td-kanban-title { margin: 0; font: inherit; font-weight: 500; white-space: nowrap; }
+.td-kanban-count { color: var(--td-text-muted, #a1a1aa); font-variant-numeric: tabular-nums; transition: color ${QUICK} ease-out; }
+.td-kanban-count[data-over] { font-weight: 500; color: ${WARNING_INK}; }
+.td-kanban-actions { display: flex; gap: ${space(0.5)}; margin-left: auto; }
+.td-kanban-actions .td-btn { width: 1.5rem; height: 1.5rem; color: var(--td-text-muted, #a1a1aa); }
+.td-kanban-actions .td-btn:hover { color: var(--td-text, #18181b); }
+.td-kanban-list {
+  position: relative; display: flex; flex: 1; flex-direction: column; gap: ${space(1.5)}; min-height: 0;
+  padding: 0 ${space(1.5)} ${space(1.5)}; overflow-y: auto; scrollbar-width: thin;
+}
+.td-kanban-card {
+  display: flex; flex-direction: column; flex-shrink: 0; gap: ${space(2)}; padding: ${space(3)};
+  border-radius: var(--td-kanban-r); background-color: var(--td-kanban-card);
+  cursor: grab; touch-action: pan-y; user-select: none; outline: none;
+  transition: background-color ${QUICK} ease-out, box-shadow ${QUICK} ease-out, scale ${QUICK} ease-out;
+}
+${lit(['.td-kanban-card'], `0 0 0 1px ${LINE_SOFT}, ${raised(false).light}`, `0 0 0 1px ${LINE_SOFT}, ${raised(false).dark}`)}
+.td-kanban-list > .td-kanban-card:hover { background-color: color-mix(in srgb, var(--td-text, #18181b) 3%, var(--td-kanban-card)); }
+.td-kanban-list > .td-kanban-card:active { scale: 0.985; }
+.td-kanban-card:focus-visible { ${FOCUS} }
+.td-kanban-card[aria-current] { outline: 1.5px solid var(--td-text, #18181b); outline-offset: -1.5px; }
+.td-kanban-card[data-landing] { visibility: hidden; }
+.td-kanban-gap { flex-shrink: 0; border-radius: var(--td-kanban-r); background: ${WASH_STRONG}; }
+.td-kanban-empty { margin: 0; padding: ${space(2)} ${space(1.5)}; color: var(--td-text-muted, #a1a1aa); }
+.td-kanban-lifted { position: fixed; top: 0; left: 0; z-index: 200; pointer-events: none; }
+@keyframes td-kanban-lift { from { scale: 1; rotate: 0deg; } }
+.td-kanban-lifted > .td-kanban-card {
+  scale: 1.02; rotate: 0.6deg; cursor: grabbing;
+  box-shadow: 0 0 0 1px ${LINE_SOFT}, 0 4px 20px ${black(0.16, '1')};
+  animation: td-kanban-lift 180ms ${SMOOTH};
+  transition: scale 260ms ${SMOOTH}, rotate 260ms ${SMOOTH}, box-shadow 260ms ${SMOOTH};
+}
+${DARK} .td-kanban-lifted > .td-kanban-card { box-shadow: 0 0 0 1px ${LINE_SOFT}, 0 6px 24px ${black(0.45, '1')}; }
+.td-kanban-lifted[data-settling] > .td-kanban-card { scale: 1; rotate: 0deg; box-shadow: 0 0 0 1px ${LINE_SOFT}; }
+@media (prefers-reduced-motion: reduce) {
+  .td-kanban-column, .td-kanban-card, .td-kanban-lifted > .td-kanban-card { transition: none; animation: none; }
+}
+
 /* A card that is the whole content of a floating surface is that surface,
    not a card in it. */
 .td-float > .td-card { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
@@ -3038,7 +3212,8 @@ button.td-agenda-event:focus-visible { ${FOCUS} }
 }
 .td-tooltip-wrapper[data-tooltip-side="top"]::after, .td-tooltip-wrapper:not([data-tooltip-side])::after { bottom: calc(100% + 4px); }
 .td-tooltip-wrapper[data-tooltip-side="bottom"]::after { top: calc(100% + 4px); }
-.td-tooltip-wrapper:hover::after, .td-tooltip-wrapper:focus-within::after { opacity: 1; }
+.td-tooltip-wrapper[data-tooltip-align="end"]::after { left: auto; right: 0; transform: none; }
+.td-tooltip-wrapper:hover::after, .td-tooltip-wrapper:has(:focus-visible)::after { opacity: 1; }
 
 /* ── HoverCard ── */
 .td-hover-card-root { position: relative; display: inline-flex; }
@@ -3049,7 +3224,10 @@ button.td-agenda-event:focus-visible { ${FOCUS} }
   border-radius: var(--td-corner, 0); box-shadow: 0 4px 12px rgba(0,0,0,0.08); min-width: 200px;
 }
 
-/* ── Dialog ── */
+/* ── Dialog ── centred by its margins, never by a translate of half its own
+   size: that lands it on a fraction of a pixel wherever its height is one,
+   and the letters in its buttons then round a different way from the
+   buttons' edges and sit low in them. */
 .td-dialog-overlay {
   position: fixed; inset: 0; z-index: 100;
   background: rgba(0,0,0,0.4); backdrop-filter: blur(2px);
@@ -3057,8 +3235,8 @@ button.td-agenda-event:focus-visible { ${FOCUS} }
 }
 .td-dialog-overlay[data-starting-style], .td-dialog-overlay[data-ending-style] { opacity: 0; }
 .td-dialog-content {
-  position: fixed; top: 50%; left: 50%; translate: -50% -50%; z-index: 101; box-sizing: border-box;
-  width: calc(100% - 2rem); max-width: 28rem; max-height: 85vh; overflow-y: auto; outline: none;
+  position: fixed; inset: 0; z-index: 101; box-sizing: border-box;
+  width: calc(100% - 2rem); max-width: 28rem; height: fit-content; max-height: 85vh; margin: auto; overflow-y: auto; outline: none;
   font-family: var(--td-body-font, sans-serif);
   transition: opacity ${QUICK} ease-out, scale ${QUICK} ease-out;
   background: var(--td-bg, #ffffff); color: var(--td-text, #18181b);
@@ -3070,10 +3248,10 @@ button.td-agenda-event:focus-visible { ${FOCUS} }
 .td-dialog-header { display: flex; flex-direction: column; gap: ${space(1)}; }
 .td-dialog-title {
   font-family: var(--td-heading-font, sans-serif); font-weight: var(--td-heading-weight, 600);
-  font-size: var(--td-body, 1rem); color: var(--td-text, #18181b); margin: 0;
+  font-size: var(--td-body, 1rem); line-height: round(1.35em, 1px); color: var(--td-text, #18181b); margin: 0;
 }
 .td-dialog-description {
-  font-family: var(--td-body-font, sans-serif); font-size: var(--td-small, 0.8rem);
+  font-family: var(--td-body-font, sans-serif); font-size: var(--td-small, 0.8rem); line-height: round(1.5em, 1px);
   color: var(--td-text-secondary, #3f3f46); margin: 0;
 }
 .td-dialog-footer { display: flex; gap: ${space(2)}; justify-content: flex-end; }

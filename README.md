@@ -4,7 +4,7 @@ A quick start for an opinionated, themeable component library that AI can
 compose UIs with. It's built on the generative-UI primitives of
 [`@intentface/ui`](https://ui.intentface.com).
 
-- **A closed catalog of 46 components** (statements, metrics, tables, charts, timelines,
+- **A closed catalog of 48 components** (statements, metrics, tables, charts, timelines,
   drafts, comparisons…) that a model places with one tool call. Props are
   closed enums, never colours or classes, so whatever the model composes draws
   in your theme.
@@ -29,14 +29,19 @@ Open http://localhost:5173. Requires Node 20.19+ and pnpm 10.
 
 | Left: preview | Right: theme editor |
 | --- | --- |
-| **Generative UI › Components**: every catalog component with its example, a replay of it loading in, its props, its JSON, and how it reads as Markdown; then the read-only widgets outside the catalog | **Start from**: a menu of six complete themes after Intentface, Apple, Claude, Linear, Stripe and ChatGPT |
-| **Generative UI › Sample view**: a pipeline dashboard and an account brief, composed as a model should answer; *Stream it in* replays the JSON as a model writes it, skeletons first | **Palette**: three seed colours, light and dark side by side, generate every role, with live WCAG contrast checks |
+| **Introduction**: the front page: what the library is and its four ideas (streaming, Markdown, JSON to UI, theme tokens), each shown at work in a loop | |
+| **Generative UI › Components**: every catalog component with its example, three replays (being written, waiting for its data, its content arriving), its props, its JSON, and how it reads as Markdown; then the read-only widgets outside the catalog | **Start from**: a menu of six complete themes after Intentface, Apple, Claude, Linear, Stripe and ChatGPT |
+| **Generative UI › Sample view**: a pipeline dashboard and an account brief, composed as a model should answer; *Stream it in* replays the JSON as a model writes it: each component is drawn as its own skeleton and fills in as it is written | **Palette**: three seed colours, light and dark side by side, generate every role, with live WCAG contrast checks |
 | **Generative UI › Compose**: write a tree as JSON and see it render, with the issues a model would get back | **Typography**: two families, a base size and a modular scale |
-| **Generative UI › For AI**: the tool description and schema a model receives, and how to wire them | **Shape & depth**: corner, depth (flat to lit), density, shadow |
-| **Chat UI**: the thread, messages, steps and composer at work, with scripted replies that stream text and a view | **Colors**: every token, light and dark in one field. **Component overrides**: CSS per component, variant and state |
-| **App UI › Components**: the controls a reader acts with (buttons, fields, selects, sliders, switches, choices, a dialog), the menus (menu, combobox, popover), the app's frame (shell, nav, file list, tab strip), its records (filter bar, data grid) and its widgets (an agenda, a card composed into an event) | |
+| **Chat UI**: the thread, messages, steps and composer at work, with scripted replies that stream text and a view | **Shape & depth**: corner, depth (flat to lit), density, shadow, motion (how content arrives, still to lively) |
+| **App UI › Components**: the controls a reader acts with (buttons, fields, selects, sliders, switches, choices, a dialog), the menus (menu, combobox, popover), the app's frame (shell, nav, file list, tab strip), its records (filter bar, data grid) and its widgets (an agenda, a card composed into an event) | **Colors**: every token, light and dark in one field. **Component overrides**: CSS per component, variant and state |
 | **App UI › Screens**: those composed into screens (a CRM workspace with a sidebar, filters over a data grid and an inbox; filters over a table with a confirmed action; a settings form; a step-by-step flow), each holding its own state | |
-| Light, dark, or both side by side; fluid, tablet or phone width | |
+| **How to use**: the tool description and schema a model receives, and how to wire them | |
+| Light or dark; fluid, tablet or phone width | |
+
+Every section and page has its own URL (`/generative-ui/sample-view`,
+`/app-ui/screens`, `/how-to-use`), so any of them can be linked. A static host
+must serve `index.html` for those paths.
 
 Export as theme JSON or plain CSS variables, or copy a share link that
 carries the whole theme in the URL. Edits save in the browser; ⌘Z undoes.
@@ -104,7 +109,7 @@ import theme from './my.theme.json' // exported from the playground
 Or skip `ThemeScope`: load the exported CSS file, put `data-dark="true"` on
 `<html>` for dark, and pass `inheritTheme`.
 
-Give the model the tool (shown with the AI SDK; the *For AI* tab also shows
+Give the model the tool (shown with the AI SDK; the *How to use* page also shows
 the Anthropic SDK):
 
 ```ts
@@ -163,3 +168,15 @@ references into URLs. `onNodeError` on `GenUiView` reports render failures.
 It is a static Vite app. On Vercel, import the repository: the Vite preset
 is detected (build `pnpm build`, output `dist`), and nothing else needs
 setting. Any static host works the same way.
+
+## License
+
+The code is [MIT](LICENSE): use it in any project, commercial or not.
+
+- **Intent Sans** (`public/fonts`) is a derivative of TASA Orbiter under the
+  SIL Open Font License 1.1; its licence and notice sit next to the file.
+- The playground loads other typefaces, such as Inter, from Google Fonts at
+  runtime. Each has its own licence, mostly OFL.
+- The starter themes named after Apple, Claude, Linear, Stripe and ChatGPT are
+  approximations built from public design notes. They are not affiliated with
+  or endorsed by those companies, and the names are their owners' trademarks.

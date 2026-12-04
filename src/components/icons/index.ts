@@ -38,6 +38,7 @@ export {
   File,
   FileText,
   Flag,
+  Heart,
   Folder,
   Funnel,
   GearSix,
